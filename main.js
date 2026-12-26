@@ -352,7 +352,7 @@ function animateLeave() { leave.out = hunt.phase === 'dawn' ? 0 : Math.min(hunt.
 // Each one is modeled where the owl wears it: hats around the top of the head (between the ear tufts), the scarf around the neck.
 const hats = [], coral = mat(0xe8604c), butter = mat(0xffd978), mint = mat(0x58c4ae), ink = mat(0x2b2a3a, { roughness: 0.6 }), cloth = mat(0xfff1da), leaf = mat(0x6fae5c), petal = mat(0xf59ab5), gown = mat(0x1f6b4c), tweed = mat(0xc39a66), tweedDark = mat(0x8f6a43), wizard = mat(0x4b3fa6), linen = mat(0xfffbf2), gold = mat(0xffc23d, { roughness: 0.3, emissive: 0x8a5200, emissiveIntensity: 0.35 });
 const bead = new THREE.SphereGeometry(1, 12, 9), dot = new THREE.SphereGeometry(1, 8, 6), leaves = new THREE.SphereGeometry(1, 22, 15), HAT_SCALE = 1.4; // the grown owl's size, so nothing changes size when it is put on
-function addHat(title, slot, spot, turn, home, make, { prize = null, cheer = null } = {}) { // slot: 'head' or 'neck'; home: its place on the branches; prize: what the sign says about a hat the owl has to earn; cheer: said when it is put on
+function addHat(title, slot, spot, turn, home, make, { prize = null, cheer = 'Very fancy!' } = {}) { // slot: 'head' or 'neck'; home: its place on the branches; prize: what the sign says about a hat the owl has to earn; cheer: said when it is put on
   const g = new THREE.Group(); make(g); fuse(g); g.visible = false; root.add(g);
   hats.push({ g, title, slot, spot: V(...spot), turn: new THREE.Euler(...turn), home: V(...home), by: null, worn: false, away: true, prize, cheer, got: !prize, isNew: false });
 }
@@ -360,11 +360,11 @@ addHat('party hat', 'head', [0, 0.0585, 0.001], [-0.08, 0, 0.1], [-0.185, 0.024,
   for (let i = 0; i < 5; i++) mesh(new THREE.CylinderGeometry(0.0172 * (1 - (i + 1) / 5.4), 0.0172 * (1 - i / 5.4), 0.0082, 24), i % 2 ? butter : mint, g, [0, 0.0041 + i * 0.0082, 0]);
   mesh(bead, coral, g, [0, 0.043, 0], [0.0062, 0.0062, 0.0062]);
   for (let i = 0; i < 14; i++) mesh(dot, coral, g, [Math.cos(i / 14 * 6.283) * 0.0172, 0.0005, Math.sin(i / 14 * 6.283) * 0.0172], [0.0034, 0.0028, 0.0034]);
-});
+}, { cheer: 'Party time!' });
 addHat('top hat', 'head', [0, 0.0575, -0.001], [-0.1, 0, -0.12], [-0.262, 0.062, 0.085], g => {
   mesh(new THREE.CylinderGeometry(0.0255, 0.0255, 0.0022, 32), ink, g, [0, 0.001, 0]); mesh(new THREE.TorusGeometry(0.0255, 0.0018, 8, 32), ink, g, [0, 0.0016, 0], [1, 1, 1], [Math.PI / 2, 0, 0]);
   mesh(new THREE.CylinderGeometry(0.0185, 0.0158, 0.028, 28), ink, g, [0, 0.0155, 0]); mesh(new THREE.CylinderGeometry(0.0167, 0.0163, 0.0062, 28), coral, g, [0, 0.0055, 0]);
-});
+}, { cheer: 'Very fancy!' });
 addHat('flower crown', 'head', [0, 0.05, -0.002], [-0.16, 0, 0], [-0.215, 0.138, 0.03], g => {
   mesh(new THREE.TorusGeometry(1, 0.075, 8, 40), leaf, g, [0, 0, 0], [0.0375, 0.0335, 0.036], [Math.PI / 2, 0, 0]);
   for (let i = 0; i < 9; i++) { // five petals and a middle, facing outward
@@ -372,21 +372,21 @@ addHat('flower crown', 'head', [0, 0.05, -0.002], [-0.16, 0, 0], [-0.215, 0.138,
     const add = (m, p, r) => { const o = mesh(dot, m, g); o.scale.set(...r); o.position.set(...p); o.updateMatrix(); o.matrix.premultiply(f.matrix); o.matrix.decompose(o.position, o.quaternion, o.scale); };
     for (let k = 0; k < 5; k++) add([cloth, petal, coral][i % 3], [Math.cos(k * 1.2566) * 0.0042 * big, Math.sin(k * 1.2566) * 0.0042 * big, 0], [0.0032 * big, 0.0032 * big, 0.0016]); add(butter, [0, 0, 0.0012], [0.0026 * big, 0.0026 * big, 0.0018]);
   }
-});
+}, { cheer: 'So lovely!' });
 addHat('scarf', 'neck', [0, 0.0875, 0.001], [0.1, 0, 0], [-0.25, 0.212, -0.01], g => {
   const at = a => V(Math.sin(a) * 0.0425, Math.sin(a * 2) * 0.0006, Math.cos(a) * 0.0395);
   for (let i = 0; i < 18; i++) mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([0, 1, 2, 3].map(k => at((i - 0.03 + k * 0.353) / 18 * Math.PI * 2))), 4, i % 2 ? 0.0078 : 0.0079, 10), i % 2 ? cloth : coral, g, [0, 0, 0], [1, 0.95, 1]);
   mesh(bead, coral, g, [0.016, -0.001, 0.0435], [0.0085, 0.0085, 0.0065]);
   [[0.0115, 0.2], [0.0205, -0.12]].forEach(([x, lean], n) => { for (let i = 0; i < 5; i++) { // two striped ends
     const d = 0.008 + i * 0.0072; mesh(bead, (i + n) % 2 ? coral : cloth, g, [x - Math.sin(lean) * d, -d, 0.0475 - i * i * 0.00022 + (i ? 0.0012 : 0)], [0.0072, 0.0052, 0.003], [0, 0.3 * (n ? 1 : 0.4), -lean]); } });
-});
+}, { cheer: 'So cozy!' });
 // Hats the owl earns. They are never its favorite, because they aren't there from the start.
 addHat('graduation cap', 'head', [0, 0.056, -0.001], [-0.12, 0, 0.07], [0.345, 0.135, 0.045], g => {
   mesh(new THREE.CylinderGeometry(0.0195, 0.0215, 0.012, 28), gown, g, [0, 0.005, 0]); mesh(new THREE.CylinderGeometry(0.0219, 0.0219, 0.003, 28), butter, g, [0, 0.0008, 0]);
   mesh(new THREE.BoxGeometry(0.052, 0.0026, 0.052), gown, g, [0, 0.0122, 0], [1, 1, 1], [0, Math.PI / 4, 0]); mesh(bead, butter, g, [0, 0.0142, 0], [0.0032, 0.0018, 0.0032]);
   limb(g, [0, 0.0145, 0], [0.0165, 0.0142, 0.0185], 0.001, 0.001, butter); limb(g, [0.0165, 0.0142, 0.0185], [0.0172, 0.001, 0.0198], 0.001, 0.001, butter); // the tassel
   mesh(bead, butter, g, [0.0172, 0.0005, 0.0198], [0.0025, 0.0025, 0.0025]); mesh(new THREE.CylinderGeometry(0.0018, 0.0039, 0.0115, 10), butter, g, [0.0172, -0.0062, 0.0198]);
-}, { prize: { won: n => n + ' finished fetch school and earned a graduation cap!', on: n => ['So smart!', n + ' is top of the class.'] } });
+}, { prize: { won: n => n + ' is an expert at fetch and has earned a graduation cap!', on: n => ['So smart!', n + ' is top of the class.'] } });
 addHat('detective hat', 'head', [0, 0.0535, -0.001], [-0.1, 0, -0.06], [-0.345, 0.098, 0.06], g => {
   const dome = (i, m) => mesh(new THREE.SphereGeometry(1, 6, 10, i * Math.PI / 4, Math.PI / 4, 0, Math.PI / 2), m, g, [0, 0.001, 0], [0.0255, 0.0245, 0.027]);
   for (let i = 0; i < 8; i++) dome(i, i % 2 ? tweed : tweedDark);
@@ -1309,7 +1309,7 @@ function update(dt) {
       else if (pal === 'wow') {
         if (tried.prize) caption(...tried.prize.on(first), 5);
         else if (tried === favorite) caption('You found it!', 'The ' + tried.title + ' is ' + first + '\'s favorite!', 5);
-        else caption(tried.cheer ?? (tried.slot === 'neck' ? 'So cozy!' : 'Very fancy!'), found ? first + ' likes it, but the ' + favorite.title + ' is still the favorite.' : tried.slot === 'neck' ? 'Now, which hat is ' + first + '\'s favorite?' : first + ' likes it, but it is not the favorite. Try another hat!', 5);
+        else caption(tried.cheer, found ? first + ' likes it, but the ' + favorite.title + ' is still the favorite.' : tried.slot === 'neck' ? 'Now, which hat is ' + first + '\'s favorite?' : first + ' likes it, but it is not the favorite. Try another hat!', 5);
       } else if (now && pal !== 'toy' && pal !== 'fetch') caption('A new hat!', now.hat.prize.won(first) + (activity === 'dress' ? '' : ' Look in the menu.'), 5);
       else if (pal === 'toy') caption('Play fetch', touch ? 'Drag the mouse where you like, then let go.' : 'Swing your arm and let go to toss the mouse!', 5);
       else if (pal === 'fetch') caption('Fetch!', 'Go get it, ' + first + '!', 5);
@@ -1323,7 +1323,7 @@ function update(dt) {
         : hs.length < 2 ? (!buddy.src?.hand ? squeeze : buddy.lax ? 'Lower your hand' : 'Turn your hand over') + ' to send it home. Then reach out and pet it.'
         : sat < 6 ? 'Try petting it with your other hand.' : (!buddy.src?.hand ? squeeze + ' or lower' : buddy.lax ? 'Lower' : 'Turn over or lower') + ' your hand to send it home.', 5);
       else if (pal === 'call') { caption(first + ' heard you!', touch ? 'Press and hold in open space. The owl will come to you.' : bare() ? 'Hold out one hand with the palm up.' : 'Hold out one hand and keep it still.', 5); if (!buddy && !activity) guide(V(0.16, 0.08, 0.16), 1.1); }
-      else if (T < 14 && !activity) caption('Meet ' + name + '!', skipping ? 'Ring the bell to call your owl, or choose a game from the menu.' : touch ? 'You raised an owl!' : 'You reached, held, pointed and looked around: you know VR now!', 5);
+      else if (T < 14 && !activity) caption('Meet ' + name + '!', skipping ? 'Ring the bell to call your owl, or choose a game from the menu.' : 'You raised an owl!', 5);
       else if (bored || !activity) { caption(bored ? 'Something else?' : 'What next?', how.open + ' Or ring the bell to call ' + first + '.', 5); guide(SIGN_AT, 1.35); }
       else if (activity === 'dress') caption('Dress up', found ? 'Try on anything you like. The ' + favorite.title + ' is the favorite.' : 'Put a hat on ' + first + '. Can you find the favorite?', 5);
       else caption('Fetch', touch ? 'Drag the toy mouse where you like, then let go.' : 'Grab the toy mouse, swing your arm and let go!', 5);
@@ -1633,7 +1633,7 @@ function nightHunt(dt, hs, clicked, guide, ctrl, touch) {
     if (hunt.t > 0.8) { const h = hunt.home; ride([O.pos.clone(), intoRoom(V(h.x * 0.8, h.y + 0.75, h.z * 0.72)), gate(-0.4, h.x), gate(0.3)]); huntTo('back'); }
   } else if (hunt.phase === 'back') {
     const h = touch ? null : nearestHand(hs.filter(x => !x.hot), true, 6, hunt.t); hunt.hand = h; rest();
-    caption('Got it!', first + ' is bringing you ' + p.thing + '. ' + (touch ? '' : bare() ? 'Hold out your hand, palm up!' : 'Hold out your hand!'), 5);
+    caption('Got it!', first + ' is bringing back ' + p.thing + '. ' + (touch ? '' : bare() ? 'Hold out your hand, palm up!' : 'Hold out your hand!'), 5);
     if (!h && !touch) guide(headPos.clone().addScaledVector(V(0, 0, -1).applyAxisAngle(V(0, 1, 0), night.rotation.y), 0.42).add(V(0, -0.25, 0)), 1.1);
     const landed = !hunt.ride && O.pos.distanceTo(O.target) < (O.flying ? 0.06 : 0.2); hunt.held = landed && (h || touch || hunt.t > 11) ? hunt.held + dt : 0; if (hunt.held > 0.5) huntTo('eat');
   } else if (hunt.phase === 'eat') {
@@ -1641,7 +1641,7 @@ function nightHunt(dt, hs, clicked, guide, ctrl, touch) {
     if (hunt.t > 0.7 && hunt.t - dt <= 0.7) { sfx.munch(); O.chew = 1; O.hop = 0.5; } if (hunt.t > 1.5 && hunt.t - dt <= 1.5) { burst(mouthAt(), 10, GOLD, 0.15); sfx.coo(); }
     if (hunt.t > 4.2) { hunt.round++; if (hunt.round < HUNTS) nextPrey(); else { huntTo('dawn'); sfx.win(); burst(headAt(), 25, GOLD); } }
   } else if (hunt.phase === 'dawn') {
-    caption('Good hunting!', 'The sun is coming up. ' + (hunt.hand ? first + ' is full and happy.' : 'Time for owls to rest.'), 5); if (hunt.hand || petter || hunt.t < 2) rest(); else O.target.set(0, 0, 0); // on a hand it stays there
+    caption('Good hunting!', 'The sun is coming up. ' + first + ' is full and happy.', 5); if (hunt.hand || petter || hunt.t < 2) rest(); else O.target.set(0, 0, 0); // on a hand it stays there
     if (hunt.t > 2.4 && hunt.t - dt <= 2.4) sfx.hoot();
     if (hunt.t > 5.5) huntTo('close');
   } else if (hunt.phase === 'close') {
