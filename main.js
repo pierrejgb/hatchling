@@ -58,6 +58,9 @@ const sun = new THREE.DirectionalLight(0xffe2b8, 2.2); sun.position.set(1.5, 4, 
 
 // Everything in the game lives in `root`: origin = nest, +z = toward the player.
 const root = new THREE.Group(); scene.add(root);
+const onPage = () => !renderer.xr.isPresenting; // played in the browser window, with a mouse, a finger or the buttons under the picture. Nothing there has a time limit
+const page = { play: false, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, sound: true, halted: false, asked: '', moves: '', back: false, pic: false, show: false, by: '', list: false, how: '' }; // pic: the buttons lie over the picture; show: they can be seen; by: who decided that, 'keys' (by itself, for a keyboard or screen reader) or 'player'; list: the player wants them in a list; how: how to play in the headset instead; play: the picture shares the page with captions and buttons; asked: a wrong guess, for a better clue; moves: what the owl has shown in Copycat; back: Escape was pressed, so the focus goes back to the Menu button
+const gentle = () => page.calm && onPage(); // less shaking and fewer sparkles
 // Matte things use the simple kind of material, which is quicker to draw. Only shiny ones (low roughness) need the full kind.
 const mat = (color, { roughness = 0.85, ...o } = {}) => roughness < 0.5 ? new THREE.MeshStandardMaterial({ color, roughness, ...o }) : new THREE.MeshLambertMaterial({ color, ...o });
 const recolored = color => { const m = mat(color); m.userData.changes = true; return m; }; // for things that get a new color during play
@@ -320,6 +323,7 @@ const sp = Array.from({ length: N }, () => ({ p: V(), v: V(), life: 0 })); let s
 const tmpO = new THREE.Object3D(), tmpC = new THREE.Color();
 for (let i = 0; i < N; i++) sparks.setColorAt(i, tmpC.set(0xffffff));
 function burst(p, n, colors, speed = 0.35) {
+  if (gentle()) { n = Math.ceil(n / 5); speed *= 0.5; }
   for (let i = 0; i < n; i++) {
     const s = sp[spI]; s.p.copy(p); s.v.set(rand(-1, 1), rand(-0.3, 1.3), rand(-1, 1)).normalize().multiplyScalar(rand(0.3, 1) * speed); s.life = rand(0.6, 1.2);
     sparks.setColorAt(spI, tmpC.set(pick(colors))); spI = (spI + 1) % N;
@@ -850,7 +854,7 @@ function browse(dt, hs, touch) {
   else if (id) say(over.title, over.game.about(first), 5); else say('What shall we play?', HOW(hs, touch).pick + (stamps.size < STAMPED.length ? ' ' + stamps.size + ' of ' + STAMPED.length + ' stamps. Collect them all for a crown!' : ' You have every stamp!'), 5);
   const fresh = [...stamps].find(x => !menu.inked.has(x)); // new stamps are pressed onto the signs one by one
   if (fresh && !sureNow && !away && menu.t > 0.7 && (menu.inkAt ?? 0) < clock) { menu.inked.add(fresh); menu.inkAt = clock + 0.45; const b = signs.find(x => x.game.id === fresh); drawSigns(); b.cap.position.z = -0.005; sfx.thump(); burst(root.worldToLocal(b.g.localToWorld(V(0.063, 0, 0.012))), 7, [0xe8604c, ...GOLD], 0.12); }
-  if (sureNow && menu.t > 15) turnTo('main'); if (!hit) return false;
+  if (sureNow && menu.t > 15 && !onPage()) turnTo('main'); if (!hit) return false;
   if (hit === sure) return true; if (hit === menuSign || hit === keep) closeMenu(); else if (hit.game.id === 'egg') { sfx.grow(); turnTo('sure'); }
   else { const stop = hit.game.id === activity && SOLO.includes(activity); closeMenu(); if (stop) stopGame(); else play(hit.game.id); } return false;
 }
@@ -922,6 +926,7 @@ function movePanel(dt) {
 }
 function caption(title, text, dots = -1, of = 5) { // dots: how many of them are done
   if ((trial && !trial.saying) || (menu.open && !menu.saying)) return; // the smoothness test, or the open menu, has the panel to itself
+  if (onPage() && page.play) [title, text] = pageWords(title, text);
   const key = [title, text, dots, of].join('|'); if (key === capKey) return; capKey = key;
   cx.clearRect(0, 0, 1024, 380);
   cx.fillStyle = 'rgba(24,28,50,0.93)'; cx.beginPath(); cx.roundRect(8, 8, 1008, 364, 48); cx.fill();
@@ -931,24 +936,25 @@ function caption(title, text, dots = -1, of = 5) { // dots: how many of them are
   lines.slice(0, 3).forEach((l, i) => cx.fillText(l, 512, 188 + i * 60));
   if (dots >= 0) for (let i = 0; i < of; i++) { cx.fillStyle = i < dots ? '#ffd37a' : i === dots ? '#ffffff' : '#59628a'; cx.beginPath(); cx.arc(512 + (i - (of - 1) / 2) * 44, 340, i === dots ? 12 : 9, 0, 7); cx.fill(); }
   panelTex.needsUpdate = true;
-  document.getElementById('live').textContent = title + '. ' + text;
+  if (onPage() && page.play) showWords(title, text); else document.getElementById('live').textContent = title + '. ' + text;
 }
 
 /* ---------- Sound (all synthesized, no files) ---------- */
-let ac = null;
-const audioOn = () => { try { ac ??= new AudioContext(); ac.resume(); } catch { /* silent play is fine */ } };
-// Sound coming from a place in the room, so players can turn toward it. In the flat preview it is ordinary sound.
+let ac = null, master; // master: everything goes through it, so the page can turn the sound off
+const audioOn = () => { try { if (!ac) { ac = new AudioContext(); master = ac.createGain(); master.gain.value = page.sound ? 1 : 0; master.connect(ac.destination); } ac.resume(); } catch { /* silent play is fine */ } };
+// Sound coming from a place in the room, so players can turn toward it. On the page it is ordinary sound that comes from the left or the right.
 function placed(p) {
-  if (!ac || !renderer.xr.isPresenting) return ac?.destination;
-  const v = camera.worldToLocal(root.localToWorld(p.clone())), n = new PannerNode(ac, { panningModel: 'HRTF', positionX: v.x, positionY: v.y, positionZ: v.z, refDistance: 1, rolloffFactor: 0.4 });
-  n.connect(ac.destination); return n;
+  if (!ac) return undefined; const v = camera.worldToLocal(root.localToWorld(p.clone()));
+  if (onPage()) { const n = new StereoPannerNode(ac, { pan: clamp(v.x / Math.max(0.3, -v.z) * 3, -0.9, 0.9) }); n.connect(master); return n; }
+  const n = new PannerNode(ac, { panningModel: 'HRTF', positionX: v.x, positionY: v.y, positionZ: v.z, refDistance: 1, rolloffFactor: 0.4 });
+  n.connect(master); return n;
 }
 function noise(dur, vol, out, delay = 0) {
   if (!ac) return; const b = ac.createBuffer(1, ac.sampleRate * dur, ac.sampleRate), d = b.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = rand(-1, 1) * vol * Math.sin(Math.PI * i / d.length) * (0.5 + 0.5 * Math.sin(i / ac.sampleRate * 70));
   const s = ac.createBufferSource(), f = ac.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 1800; s.buffer = b; s.connect(f).connect(out); s.start(ac.currentTime + delay);
 }
-function tone(f0, f1, dur, vol = 0.12, type = 'sine', delay = 0, out = ac?.destination) {
+function tone(f0, f1, dur, vol = 0.12, type = 'sine', delay = 0, out = master) {
   if (!ac) return; const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
   o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.04, dur / 3)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
@@ -1034,13 +1040,29 @@ const ctl = [0, 1, 2, 3].map(i => {
   c.addEventListener('squeezestart', () => press(H, 'grip')); c.addEventListener('squeezeend', () => release(H, 'grip'));
   return { c, g, h };
 });
+// The buttons under the picture play the game through the mouse: a job moves it to a place, holds it down and lets go. So the rules are the same for everyone.
+const pilot = { now: null, queue: [], t: 0 }; // a job: { at: () => where, hold: seconds or () => done?, aim: seconds before pressing, ready: () => may it start?, begin: called when it presses, most: seconds at the most }
+function pilotOff() { if (pilot.now) { hands[MOUSE].pinch = hands[MOUSE].active = false; } pilot.now = null; pilot.queue.length = 0; }
+function flyPilot(M, dt) { // returns true while a job has the mouse
+  if (!pilot.now) {
+    const j = pilot.queue[0]; if (!j) return false; if (j.ready && !j.ready()) { j.waited = (j.waited ?? 0) + dt; if (j.waited > 4) pilot.queue.shift(); return false; } // too late for this one
+    pilot.now = pilot.queue.shift(); pilot.t = 0; M.pinch = false; M.active = true;
+  }
+  const j = pilot.now, aim = j.aim ?? 0.1, held = pilot.t - aim; pilot.t += dt;
+  M.origin.copy(headPos); M.dir.copy(j.at(Math.max(0, held))).sub(headPos).normalize(); M.active = true;
+  if (held >= 0 && !j.pressed) { j.pressed = true; M.pinch = M.down = true; j.begin?.(M); }
+  else if (j.pressed && M.pinch && (typeof j.hold === 'function' ? j.hold(held) || held > (j.most ?? Infinity) : held > (j.hold ?? 0.12))) { M.pinch = false; j.let = pilot.t; }
+  else if (j.let && pilot.t > j.let + 0.1) { M.active = false; pilot.now = null; return false; }
+  return true;
+}
 const rayc = new THREE.Raycaster(), mouse = new THREE.Vector2();
 const el = renderer.domElement;
-const setMouse = e => { mouse.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); hands[MOUSE].active = true; };
+const setMouse = e => { if (pilot.now) return; const r = el.getBoundingClientRect(); mouse.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); hands[MOUSE].active = true; };
 el.addEventListener('pointermove', setMouse);
-el.addEventListener('pointerdown', e => { setMouse(e); audioOn(); el.setPointerCapture(e.pointerId); hands[MOUSE].pinch = hands[MOUSE].down = true; });
-const mouseUp = e => { hands[MOUSE].pinch = false; if (e.pointerType !== 'mouse') hands[MOUSE].active = false; };
-el.addEventListener('pointerup', mouseUp); el.addEventListener('pointercancel', mouseUp);
+el.addEventListener('pointerdown', e => { pilotOff(); setMouse(e); audioOn(); clicked = page.play ? { x: e.clientX, y: e.clientY, t: e.timeStamp, act: thingAt(e) } : null; el.setPointerCapture(e.pointerId); hands[MOUSE].pinch = hands[MOUSE].down = true; });
+const mouseUp = e => { if (pilot.now) return; hands[MOUSE].pinch = false; if (e.pointerType !== 'mouse') hands[MOUSE].active = false; };
+let clicked = null; // on the page: what the mouse was pressed on. A short click there does the whole thing, for anyone who can't hold or drag
+el.addEventListener('pointerup', e => { mouseUp(e); const c = clicked; clicked = null; if (c?.act && Math.hypot(e.clientX - c.x, e.clientY - c.y) < 8 && e.timeStamp - c.t < 400) c.act.run(); if (page.by === 'keys') showButtons(false, ''); }); el.addEventListener('pointercancel', mouseUp);
 
 // An open hand with the palm up is what calls the owl, so a bare hand that reaches, points or pinches never does. cup: true while the hand is held out like that.
 function readPalm(H, joints, apart, dt) {
@@ -1096,7 +1118,7 @@ function readInput(dt) {
   if (tracked()) barehanded = bare();
   const [one, two] = hands.filter(h => h.active && h.src?.hand && !h.flat), twins = !!two && one.wrist.distanceTo(two.wrist) < 0.03; // both hands in one place: at least one of them isn't really there
   if (twins) { one.sure = two.sure = 0; if (!oddities.twins) odd('two hands in one place'); } oddities.twins = twins;
-  const M = hands[MOUSE]; if (xr) M.active = false;
+  const M = hands[MOUSE]; if (xr) M.active = false; else if (flyPilot(M, dt)) M.pos.copy(M.origin).addScaledVector(M.dir, (0.08 - M.origin.z) / M.dir.z);
   else if (M.active) {
     rayc.setFromCamera(mouse, camera); M.origin.copy(rayc.ray.origin); root.worldToLocal(M.origin); M.dir.copy(rayc.ray.direction);
     M.pos.copy(M.origin).addScaledVector(M.dir, (0.08 - M.origin.z) / M.dir.z);
@@ -1127,7 +1149,7 @@ const seek = { round: 0, order: [0, 1, 2], phase: 'grow', t: 0, look: 0, held: 0
 const seekTo = phase => { seek.phase = phase; seek.t = seek.look = seek.held = seek.hoot = 0; seek.trail = null; };
 const endSeek = () => { trees.forEach(t => { t.sizeTo = 0; }); O.sizeTo = 1.4; };
 function startHide() { // three rounds the first time, more rounds and trees when it is chosen from the menu
-  go('hide'); seek.round = 0; seekTo('grow'); plantTrees(); O.sizeTo = 1.4 * trees[0].k; seek.order = [0, 1, 2];
+  go('hide'); page.asked = ''; seek.round = 0; seekTo('grow'); plantTrees(); O.sizeTo = 1.4 * trees[0].k; seek.order = [0, 1, 2];
   if (grown) for (seek.order = [Math.floor(Math.random() * 5)]; seek.order.length < HIDES_AGAIN;) { const t = Math.floor(Math.random() * 5); if (t !== seek.order.at(-1)) seek.order.push(t); } // never the same tree twice in a row
 }
 function reset(fresh = false) { // back to the egg: the same one, or a new one
@@ -1182,7 +1204,7 @@ function setStump(h) { trunk.scale.y = Math.max(0.1, h - 0.058); trunk.position.
 function update(dt) {
   T += dt; clock += dt; ring.visible = false; panel.visible = !(state === 'finale' && T > 1.8 && T < 6);
   hands.forEach(h => { h.aims = h.hot ? h.aims + dt : 0; h.hot = false; if (!h.pinch) h.done = false; });
-  let hs = live(), clicked = hs.filter(h => h.down); const pulse = 1 + Math.sin(clock * 4) * 0.12;
+  let hs = live(), clicked = hs.filter(h => h.down); const pulse = gentle() ? 1 : 1 + Math.sin(clock * 4) * 0.12;
   const guide = (p, r = 1) => { if (menu.open) return; ring.visible = true; ring.position.copy(p); ring.scale.setScalar(r * pulse); ring.lookAt(headW); };
   const touch = !renderer.xr.isPresenting || handheld || pointing, ctrl = hs.some(isController);
   // Restart shortcut: raise both hands to eye level and pinch (or hold both triggers) for 3 seconds to restart.
@@ -1197,7 +1219,7 @@ function update(dt) {
     if (!menu.open && state === 'finale' && !hunt.phase && T > 6) for (const h of hs) if (h.dir.angleTo(SIGN_AT.clone().sub(h.origin)) < 0.4 && gap(h, O.pos) > 0.2 && !nearThing(h)) showPointer(h, 0.4);
   }
   menu.asked = false;
-  if (menu.open) { if (browse(dt, hs, touch) || idle > 90) { reset(true); return; } hs = []; clicked = []; } // whatever else is going on carries on by itself, but the hands belong to the menu
+  if (menu.open) { if (browse(dt, hs, touch) || (idle > 90 && !onPage())) { reset(true); return; } hs = []; clicked = []; } // whatever else is going on carries on by itself, but the hands belong to the menu
 
   hoppers.forEach((b, i) => {
     const on = state === 'feed' && !b.eaten; b.g.visible = on; if (!on) return; fidget(b, i);
@@ -1221,7 +1243,7 @@ function update(dt) {
     else guide(c, 1.9);
     shellMat.emissiveIntensity = warm * 0.45 + (near ? 0.08 + Math.sin(clock * 6) * 0.05 : 0);
     crackDots.count = Math.floor(warm * crackPts.length);
-    egg.rotation.z = Math.sin(clock * 24) * 0.07 * warm * (Math.sin(clock * 2.3) > 0 ? 1 : 0.1);
+    egg.rotation.z = Math.sin(clock * (gentle() ? 3 : 24)) * 0.07 * warm * (Math.sin(clock * 2.3) > 0 ? 1 : 0.1);
     if (warm >= 1) hatch();
   } else if (state === 'hatch') {
     if (skipping) caption(returning ? 'Hello again!' : 'Hello!', name.split(' ')[0] + ' is growing up fast.'); else if (returning) caption('Hello again!', name.split(' ')[0] + ' is so happy that you came back.', 0); else caption('Hello, little one!', 'You are the first thing this owl has ever seen.', 0);
@@ -1304,7 +1326,7 @@ function update(dt) {
         if (!now.t) { burst(activity === 'dress' ? now.hat.home : SIGN_AT, 40, GOLD, 0.3); sfx.win(); setTimeout(() => sfx.hoot(), 900); } now.t += dt; if (now.t > 6.5) news.shift();
       }
       if (cheer) { cheer.t += dt; if (cheer.t > 6) cheer = null; }
-      if (menu.later && !trial && !now && !O.petTo && !carried && pal !== 'call') { menu.later = Math.max(0, menu.later - dt); if (!menu.later) { openMenu(); return; } }
+      if (menu.later && !trial && !usingButtons() && !now && !O.petTo && !carried && pal !== 'call') { menu.later = Math.max(0, menu.later - dt); if (!menu.later) { openMenu(); return; } }
       if (pal === 'carry') caption('Dress up', carried?.slot === 'neck' ? 'Bring the scarf to ' + first + '\'s neck.' : 'Put the ' + (carried?.title ?? 'hat') + ' on ' + first + '\'s head.', 5);
       else if (pal === 'wow') {
         if (tried.prize) caption(...tried.prize.on(first), 5);
@@ -1330,7 +1352,7 @@ function update(dt) {
       if (!pal && !bored && !now && since > 1.5) { // point out a new hat, or the first thing to try
         const fresh = hats.find(x => x.isNew && there(x)); if (activity === 'dress' && fresh) guide(fresh.g.position.clone().add(V(0, 0.02, 0)), 1); else if (activity === 'dress' && !tried) guide(hats[0].g.position.clone().add(V(0, 0.025, 0)), 0.9); else if (activity === 'fetch' && !toy.fetched) guide(toy.g.position, 0.9);
       }
-      if (idle > 90) reset(true);
+      if (idle > 90 && !onPage()) reset(true);
     }
   }
 }
@@ -1389,12 +1411,12 @@ function hideAndSeek(dt, hs, clicked, guide, touch) {
   }
 }
 /* ---------- Copycat: first the owl copies the player, then the player repeats what the owl does, one more move every round ---------- */
-const NOTES = { left: 0, right: 2, raise: 3, up: 5 }; // the moves, and the note that goes with each. left and right are the player's
+const NOTES = { left: 0, right: 2, raise: 3, up: 5 }, WORDS = { left: 'left', right: 'right', up: 'up', raise: 'raise a wing' }; // the moves, and the note that goes with each. left and right are the player's
 const copy = { phase: 'intro', t: 0, n: 0, round: 0, seq: [], misses: 0, on: {}, ready: false, last: null, flip: null, side: 1, idle: 0, until: 0, count: 0, held: 0 }; // on: seconds each move has been held; flip: true for a player who tilts to the owl's left instead of mirroring it
-const copyTo = phase => Object.assign(copy, { phase, t: 0, n: 0, idle: 0, held: 0, ready: false, last: null });
+const copyTo = phase => { if (phase === 'show') page.moves = ''; return Object.assign(copy, { phase, t: 0, n: 0, idle: 0, held: 0, ready: false, last: null }); };
 const moves = () => renderer.xr.isPresenting && !tracked() || !renderer.xr.isPresenting ? ['left', 'right', 'up'] : ['left', 'right', 'up', 'raise']; // no hands to raise on a phone or with a mouse
 function act(move, side = 1) { // the owl does it, with its note
-  Object.assign(O.mime, { tilt: move === 'left' ? 1 : move === 'right' ? -1 : 0, up: move === 'up' ? 1 : 0, wing: move === 'raise' ? side : 0 }); if (move) { copy.until = clock + 0.75; sfx.chime(NOTES[move]); }
+  Object.assign(O.mime, { tilt: move === 'left' ? 1 : move === 'right' ? -1 : 0, up: move === 'up' ? 1 : 0, wing: move === 'raise' ? side : 0 }); if (move) { copy.until = clock + 0.75; sfx.chime(NOTES[move]); if (copy.phase === 'show') page.moves += (page.moves ? ', ' : '') + WORDS[move]; }
 }
 function stopMime() { Object.assign(O.mime, { on: false, tilt: 0, up: 0, wing: 0, spin: 0 }); }
 function startCopy() {
@@ -1429,10 +1451,10 @@ function copycat(dt, hs, guide, touch) {
     if (i >= c.n && c.n < len) act(list[c.n++]); else if (i >= len) copyTo('turn');
   } else if (c.phase === 'turn') {
     caption('Your turn!', len > 1 ? 'Do the same ' + len + ' moves.' : 'Do the same.', c.n, len); c.idle += dt; const want = list[c.n], other = { left: 'right', right: 'left' }[want];
-    if (!Object.values(c.on).some(Boolean)) c.ready = true; if (!c.ready) { if (c.idle > 8) miss(); return; } // starts from a level head and lowered hands
+    if (!Object.values(c.on).some(Boolean)) c.ready = true; if (!c.ready) { if (c.idle > 8 && !xr) c.idle = 0; if (c.idle > 8) miss(); return; } // starts from a level head and lowered hands
     if (other && c.flip === null && (does(want) || does(other))) { c.flip = does(other); if (c.flip) [c.on.left, c.on.right] = [c.on.right, c.on.left]; } // the first tilt decides which way is left
     if (does(want)) { act(want, c.side); c.last = want; c.idle = 0; if (++c.n === len) { copyTo('good'); O.hop = 0.8; burst(headAt(), 14 + 6 * c.round, GOLD, 0.25); setTimeout(() => sfx.hoot(0.8), 500); } }
-    else if (moves().some(m => m !== want && m !== c.last && does(m, xr ? 0.6 : 0)) || c.idle > 8) miss(); // a wrong move only counts when it is held
+    else if (moves().some(m => m !== want && m !== c.last && does(m, xr ? 0.6 : 0)) || (c.idle > 8 && xr)) miss(); // a wrong move only counts when it is held
   } else if (c.phase === 'together') { // after two misses they do it at the same time, and that counts
     caption('Together!', 'Do it along with ' + first + '.', c.n, len); if (c.t < 1.2) return; const want = list[c.n];
     if (!c.held) act(want, c.side); c.held += dt; if (c.held < 2.8 && !(does(want) && c.held > 0.7)) c.until = clock + 0.1; else if (c.idle === 0) c.idle = c.held;
@@ -1518,7 +1540,7 @@ function freePlay(dt, hs) {
   const middle = O.pos.clone().add(V(0, 0.09 * O.size, 0)), near = h => gap(h, middle), hadBuddy = buddy, rings = rung(dt, hs), away = playFetch(dt, hs), carried = dressUp(dt, hs); if (away) buddy = null;
   if (rings && hadBuddy) { buddy = null; hadBuddy.wait = 3; call.t = 0; } // rung again: back to the nest
   else if (rings) { call.t = CALL_SECONDS; call.age = 0; notice(); if (nested()) O.hop = 0.6; setTimeout(() => sfx.hoot(), 350); }
-  else if (!buddy) { call.t = Math.max(0, call.t - dt); call.age += dt; }
+  else if (!buddy) { if (!onPage()) call.t = Math.max(0, call.t - dt); call.age += dt; }
   // Petting: a hand that reaches the owl. On a screen, a press that starts on the owl.
   for (const h of hands) {
     if (!h.active || h === buddy || carrying(h) || (h.flat && !h.pinch)) h.petting = false;
@@ -1550,7 +1572,7 @@ function freePlay(dt, hs) {
     if (!b.flat && squeezed && toy.mode === 'beak') { takeToy(b); b.wait = 3; } // the same squeeze takes the toy, ready for another toss
     else if (!b.flat && (squeezed || lowered || b.park > 8)) { buddy = null; b.wait = 3; }
     else if (!keeps(b) && b.active && b.astray < 0.7 && (b.palmed || !b.src?.hand)) { buddy = null; b.wait = 2.5; } // turned over: the owl goes home
-    else if (!keeps(b) || !offered(b) || (!sat && reading(b))) { buddy = null; call.t = Math.max(call.t, 4); call.age = 0; } // e.g. hand tracking lost for a moment: it may come straight back
+    else if (!keeps(b) || !offered(b) || (!sat && reading(b))) { buddy = null; if (!onPage()) call.t = Math.max(call.t, 4); call.age = 0; } // e.g. hand tracking lost for a moment: it may come straight back
   }
   for (const h of hands) h.wait = Math.max(0, h.wait - dt);
   const waits = h => toy.mode === 'beak' && toy.due && offered(h) && callable(h) && !carrying(h) && (h.flat || (h.seat.y > headPos.y - (h.cup ? 0.57 : 0.52) && (h.src?.hand ? h.cup : !reading(h) && h.still > 0.25))); // waiting for the owl to bring the toy
@@ -1576,7 +1598,7 @@ function warmUp() { // gets the graphics card ready while the owl does its victo
   cutByWindow(true); try { renderer.compileAsync(scene, camera).catch(() => {}); } catch { /* it gets ready later instead */ } cutByWindow(false); drawSigns();
 }
 function startHunt() {
-  activity = 'hunt';   if (toy.mode !== 'home') toyMode('home'); toy.by = null; toy.due = false; hats.forEach(x => { x.by = null; }); buddy = null; wow = O.petTo = 0; hands.forEach(h => { h.petting = false; h.wait = 0; });
+  activity = 'hunt'; page.asked = ''; if (toy.mode !== 'home') toyMode('home'); toy.by = null; toy.due = false; hats.forEach(x => { x.by = null; }); buddy = null; wow = O.petTo = 0; hands.forEach(h => { h.petting = false; h.wait = 0; });
   Object.assign(hunt, { round: 0, order: shuffled(PREY), spots: [...shuffled(SPOTS.slice(0, 3)).slice(0, HUNTS - 1), pick(SPOTS.slice(3))], eye: null, hand: null, ride: null, prey: null });
   if (renderer.xr.isPresenting) { // on the far side of the nest, at about eye level, with the sign over its top edge
     const way = headPos.clone().negate().setY(0); if (way.length() < 0.25 || way.length() > 1.2) way.copy(gaze).setY(0); if (way.length() < 0.1) way.set(0, 0, -1); way.normalize();
@@ -1624,7 +1646,7 @@ function nightHunt(dt, hs, clicked, guide, ctrl, touch) {
       if (h.down) { if (on) { send(); return; } if (inside) { hunt.miss = 2.6; hunt.clue = Math.min(hunt.clue, 0.5); sfx.rustle(intoRoom(ground.clone()), 0.1); } }
     }
     if (best) { mark.visible = true; if (hunt.aimed !== null && mark.position.distanceTo(best.spot) > 3) mark.position.copy(best.spot); mark.position.lerp(best.spot, 1 - Math.exp(-14 * dt)); mark.scale.setScalar((best.on ? pulseOf(1.25) : 1) * night.scale.x); mark.lookAt(headW); mark.material.color.set(best.on ? 0xffd95a : 0xbfd2ff); }
-    if (hunt.t > 40) send(); // nobody gets stuck here: it goes by itself
+    if (hunt.t > 40 && !onPage()) send(); // nobody gets stuck here: it goes by itself
   } else if (hunt.phase === 'fly') {
     caption('Go, ' + first + '!', 'Shhh... watch it glide.', 5);
     if (!hunt.ride) { const at = p.g.position; burst(at, 10, GREEN, 0.25); burst(at, 14, GOLD, 0.3); sfx.rustle(at, 0.15); sfx.chime(hunt.round + 1); view.rustle.value.z = 1; hunt.eye = null; huntTo('catch'); }
@@ -1653,7 +1675,7 @@ function send() {
   const at = hunt.prey.g.position.clone(), h = hunt.home; hunt.miss = 0; hunt.hand = null; hunt.eye = at; O.hop = 0.6; sfx.whoosh(O.pos);
   ride([O.pos.clone(), gate(0.28), gate(-0.4, h.x), intoRoom(V(h.x * 0.85, h.y + 0.8, h.z * 0.75)), at.clone().add(V(0, -0.02, 0))]); huntTo('fly');
 }
-const pulseOf = k => k * (1 + Math.sin(clock * 7) * 0.1), paneNow = new THREE.Matrix4(), DAYLIGHT = [air.color.clone(), sun.color.clone()], MOONLIGHT = [new THREE.Color(0xa9bbf5), new THREE.Color(0xb9ccff)];
+const pulseOf = k => gentle() ? k : k * (1 + Math.sin(clock * 7) * 0.1), paneNow = new THREE.Matrix4(), DAYLIGHT = [air.color.clone(), sun.color.clone()], MOONLIGHT = [new THREE.Color(0xa9bbf5), new THREE.Color(0xb9ccff)];
 function animateNight(dt) { // the window, the light in the room, and everything that moves in the meadow
   const { phase } = hunt, on = phase && phase !== 'close', dark = on && phase !== 'dawn' ? 1 : 0;
   hunt.size = clamp(hunt.size + (on && (phase !== 'open' || hunt.t > 0.7) ? 0.75 : on ? 0 : -1.4) * dt, 0, 1); hunt.dark = clamp(hunt.dark + (dark ? 0.6 : -0.45) * dt, 0, 1);
@@ -1751,7 +1773,7 @@ function animateSparks(dt) {
 
 /* ---------- Loop, resize, entering the headset ---------- */
 function fit() {
-  if (renderer.xr.isPresenting) return; const a = innerWidth / innerHeight; renderer.setSize(innerWidth, innerHeight); camera.aspect = a;
+  if (renderer.xr.isPresenting) return; const box = page.play ? document.getElementById('stage') : null, w = Math.max(1, box ? box.clientWidth : innerWidth), h = Math.max(1, box ? box.clientHeight : innerHeight), a = w / h; renderer.setSize(w, h); camera.aspect = a;
   const need = Math.max(0.72, 0.8 / a), dist = need / 2 / Math.tan(Math.PI / 8);
   camera.position.set(0, 1.19 + dist * 0.12, dist); camera.lookAt(0, 1.165, 0); camera.updateProjectionMatrix();
 }
@@ -1834,7 +1856,8 @@ const rest = dt => { clock += dt; ring.visible = panel.visible = false; if (perf
 const step = dt => { readInput(dt); if (trial) hands.forEach(h => { h.active = h.down = false; }); if (paused) rest(dt); else if (arriving) arrive(dt); else update(dt); animateOwl(dt); animateTrees(dt); animateHats(dt); animateMenu(dt); animateLeave(); animateToy(dt); animateNight(dt); animateEyelids(dt); animatePointers(dt); animateSparks(dt); hands.forEach(h => { h.down = false; }); };
 renderer.setAnimationLoop((t, frame) => {
   const began = performance.now(), gone = (t - last) / 1000, dt = Math.min(0.05, gone || 0.016); last = t;
-  step(dt); movePanel(dt); if (atStart !== (state === 'ready' || !!paused)) greet();
+  if (page.halted && onPage()) { renderer.render(scene, camera); return; } // paused with the button
+  step(dt); movePanel(dt); if (onPage()) showPage(gone); if (atStart !== (state === 'ready' || !!paused)) greet();
   if (trial) drawTrial(frame); else renderer.render(scene, camera);
   const busy = (performance.now() - began) / 1000; if (trial) watchTrial(gone, busy); else if (renderer.xr.isPresenting) watchPace(gone, busy);
 });
@@ -1851,12 +1874,221 @@ function greet() { // on the start screen: says who is in the egg if the player 
 }
 swap.onclick = () => reset(true);
 greet();
+/* ---------- Playing on the page: captions as real text, and a button for everything that can be done ---------- */
+// For keyboards, screen readers, switches and voice control, and for anyone who would rather press a button. The buttons play through `pilot`, or press the same signs.
+const $ = id => document.getElementById(id), acts = $('acts'), buttons = new Map(), says = { spoken: '', waits: '', t: 0, clear: 0, tick: 0, look: 0, same: 0 }; // same: for a moment, new words say the same thing in another way and aren't read out
+const usingButtons = () => page.play && acts.contains(document.activeElement);
+const COLOR_NAMES = ['blue', 'teal', 'purple', 'rose', 'brown', 'silver']; // of OWL_COLORS, for the description of the picture
+const TREE_NAMES = ['on the left', 'on the right', 'in the middle', 'on the far left', 'on the far right'], SPOT_NAMES = ['close by, on the left', 'close by, on the right', 'straight ahead', 'far away, on the left', 'far away, on the right']; // of trees and SPOTS
+const sideOf = i => ['on the left', 'on the right', null, 'on the left', 'on the right'][i];
+const hiding = () => seek.order[seek.round], rustling = () => SPOTS.indexOf(hunt.spots[hunt.round]);
+// What the captions say on the page. [what they say elsewhere, what they say here]
+const PAGE_WORDS = [ // while the buttons can be seen, or somebody is using them
+  [/^Tap or click anywhere to begin\.$/, () => 'Press Begin, or click the picture.'],
+  [/^Tap here to skip/, () => 'Click here to skip'],
+  [/^Something is inside\..*$/, () => 'Something is inside. Warm the egg to find out what it is.'],
+  [/^Feeding time!.*$/, () => { const n = hoppers.filter(b => !b.eaten).length; return 'Your owl is hungry. ' + n + (n === 1 ? ' grasshopper' : ' grasshoppers') + ' left.'; }],
+  [/^Tap the bell to call your owl\.$/, () => 'The bell calls your owl to you.'],
+  [/^Press and hold in open space\. The owl/, () => 'Hold out your hand. The owl'],
+  [/^Press and hold in open space, or take.*$/, () => 'Hold out your hand, or toss the mouse again.'],
+  [/^Tap open space to hang a star\./, () => 'Hang a star for your owl to catch.'],
+  [/^Tap the Menu sign to choose/, () => 'Open the menu to choose'],
+  [/^Tap one\./, () => 'Choose one.'],
+  [/^Let go to send it back to the nest\.$/, first => first + ' is sitting on your hand.'],
+  [/^Let go to send the owl back to the nest\.$/, first => first + ' is sitting on your hand with the mouse.'],
+  [/^Drag the toy mouse.*$/, () => 'Where will you toss the toy mouse?'],
+  [/^Drag the mouse where.*$/, () => 'Here it goes!'],
+  [/^Drag the mouse to toss it again\.$/, () => 'Toss the mouse again?'],
+  [/^Tap to the left, to the right or above\./, () => 'Tilt left, tilt right or look up.'],
+];
+const HAS_MOUSE = matchMedia('(any-pointer: fine)').matches, MOUSE_WORDS = [ // for everybody else
+  [/^Tap or click anywhere/, () => 'Tap anywhere'],
+  [/^Something is inside\..*$/, () => 'Something is inside. Tap the egg to warm it.'],
+  [/^Feeding time!.*$/, () => 'Drag a grasshopper to your owl, or just tap it.'],
+];
+const ALL_WORDS = [
+  [/^It feels you!.*$/, () => 'It feels you! The egg is getting warm.'],
+  [/^Do the same.*$/, () => { const n = copy.round + 1; return (n > 1 ? 'Do the same ' + n + ' moves. ' + copy.n + ' of ' + n + ' done.' : 'Do the same.'); }],
+  [/^Where is the owl\?.*$/, () => { const i = hiding(), near = page.asked === 'hide' + seek.round; return near ? 'Not that one. The hoot comes from the tree ' + TREE_NAMES[i] + '.' : 'You hear a hoot ' + (sideOf(i) ?? TREE_NAMES[i]) + '. Which tree is it?'; }],
+];
+const PAGE_TITLES = { Drag: 'Feeding time!', Point: 'Hang stars', Reach: 'A spotted egg' };
+function pageWords(title, text) {
+  const first = name.split(' ')[0]; if (!page.play) return [title, text];
+  if (hunt.phase === 'listen') { const i = rustling(), near = page.asked === 'hunt' + hunt.round; return [title, near ? 'Something rustles ' + SPOT_NAMES[i] + '.' : 'Something rustles ' + (sideOf(i) ? sideOf(i) + '. Is it close by or far away?' : SPOT_NAMES[i] + '.')]; }
+  if (state === 'copy' && copy.phase === 'together') text = 'Do it along with ' + first + ': ' + copy.seq.slice(0, copy.round + 1).map(m => WORDS[m]).join(', ') + '.';
+  else if (state === 'copy' && copy.phase === 'show') text = 'Watch ' + first + (page.moves ? ': ' + page.moves : '') + '.';
+  else {
+    const seen = page.show || usingButtons(); for (const [was, now] of [...ALL_WORDS, ...(seen ? PAGE_WORDS : MOUSE_WORDS)]) if (was.test(text)) { text = text.replace(was, () => now(first)); break; }
+    if (!seen && HAS_MOUSE) text = text.replace(/\bTap\b/g, 'Click').replace(/\btap\b/g, 'click');
+  }
+  return [PAGE_TITLES[title] ?? title, text];
+}
+function showWords(title, text) {
+  $('title').textContent = title; $('words').textContent = text;
+  const spoken = title + (/[.!?]$/.test(title) ? ' ' : '. ') + (state === 'copy' && copy.phase === 'show' ? 'Watch: ' + copy.seq.slice(0, copy.round + 1).map(m => WORDS[m]).join(', ') + '.' : text); // all the moves in one go, or each would cut off the one before
+  if (spoken !== says.waits) { says.waits = spoken; says.t = 0; if (says.same > 0) says.spoken = spoken; }
+}
+// One thing after the other. A hand that is held out goes down first.
+function job(id, j) { if (pilot.now?.id === id && (id === 'hand' || id === 'warm')) return; if (pilot.now?.id === 'hand') pilotOff(); if (pilot.queue.length < 3) pilot.queue.push({ id, ...j }); }
+const pressSign = b => { if (b.going) return; b.going = 0.25; if (!b.quiet) sfx.grab(); };
+const slideTo = (from, to, k) => from.clone().lerp(to, clamp(k, 0, 1));
+const holdHand = (at, done) => job('hand', { at: () => at, hold: done });
+const MOVES_AT = { left: V(-0.2, 0.1, 0.08), right: V(0.2, 0.1, 0.08), up: V(0, 0.35, 0.08) };
+function wear(x, on) { // the mouse carries it from its branch to the owl, or away from the owl
+  let from = null;
+  job('wear', { begin: M => { x.away = on; takeOff(x); x.by = M; from = x.g.position.clone(); if (buddy) buddy = null; sfx.grab(); }, at: t => from ? slideTo(from, on ? wearAt(x) : V(-0.3, 0.2, 0.08), t / 0.5) : holdAt(x), hold: on ? () => x.worn : 0.7, most: 3 });
+}
+function tossTo(x, y) { let from = null; job('toss', { ready: () => ['home', 'beak'].includes(toy.mode), begin: M => { from = toy.g.position.clone(); takeToy(M); }, at: t => from ? slideTo(from, V(x, y, -0.45), t / 0.5) : toy.g.position, hold: 0.8 }); }
+function feedOne(b = null) {
+  let from = null; job('feed', { ready: () => state === 'feed', at: t => { b ??= hoppers.find(h => !h.eaten && !h.by); if (!b) return mouthAt(); from ??= b.g.position.clone(); return slideTo(from, mouthAt(), (t - 0.15) / 0.6); }, hold: () => !b || b.eaten, most: 3 });
+}
+// What can be done right now: [{ key, label, run, off: not at this moment, more: a few words about it }]. Nothing at all: the last buttons stay, switched off, until there is something new.
+function actions() {
+  const list = [], add = (key, label, run, off = false, more = '') => list.push({ key, label, run, off, more }), first = name.split(' ')[0];
+  const menuToo = () => { if (grown) add('menu', 'Menu', () => { menu.asked = true; }); return list; };
+  if (trial || paused) return list;
+  if (menu.open) {
+    if (menu.page === 'sure') { add('keep', 'Keep playing with ' + first, () => pressSign(keep)); add('sure', 'Start over with a new egg', () => { pilotOff(); pressSign(sure); }); return list; }
+    for (const b of signs) { const { id, title, about } = b.game, stop = id === activity && SOLO.includes(id); add('game-' + id, stop ? 'Stop playing ' + title : title, () => { pilotOff(); pressSign(b); }, false, stop ? '' : about(first) + (stamps.has(id) ? ' You have this stamp.' : '')); }
+    add('close', SOLO.includes(activity) ? 'Keep playing (close the menu)' : 'Close the menu', () => { menu.asked = true; }); return list;
+  }
+  if (state === 'ready' || state === 'warm') {
+    if (state === 'ready') add('begin', 'Begin', () => job('begin', { at: () => V(0, 0.3, 0.08), ready: () => T > 1.05 }), pilot.now?.id === 'begin');
+    else add('warm', 'Warm the egg', () => job('warm', { at: () => V(0, 0.05, 0), hold: () => state !== 'warm' }), pilot.now?.id === 'warm');
+    if (!warm) add('skip', 'Played before? Skip ahead', () => { pilotOff(); pressSign(skip); });
+  } else if (state === 'feed') add('feed', 'Feed a grasshopper', () => feedOne(), hoppers.filter(b => !b.eaten).length <= pilot.queue.length + (pilot.now ? 1 : 0));
+  else if (state === 'perch') {
+    if (!call.rang) add('bell', 'Ring the bell', () => job('bell', { at: () => BELL_AT, ready: () => bell.out > 0.95 }));
+    else add('hand', 'Hold out your hand', () => holdHand(V(0.12, 0.1, 0.08), () => state !== 'perch'), pilot.now?.id === 'hand');
+  } else if (state === 'stars') {
+    const full = stars.length + pilot.queue.length + (pilot.now ? 1 : 0) >= Math.min(3, (grown ? STARS_AGAIN : STARS) - caught);
+    [['left', -0.24], ['middle', 0], ['right', 0.24]].forEach(([where, x]) => add('star-' + where, x ? 'Hang a star on the ' + where : 'Hang a star in the middle', () => { const p = V(x + rand(-0.05, 0.05), rand(0.18, 0.34), 0.08); job('star', { at: () => p, ready: () => T > 1.05 && stars.length < 3 }); }, full)); menuToo();
+  } else if (state === 'hide') {
+    if (seek.phase === 'found') add('hand', 'Hold out your hand', () => { const n = seek.round; holdHand(V(0.05, 0.1, 0.08), () => state !== 'hide' || seek.round !== n || seek.phase !== 'found'); }, pilot.now?.id === 'hand');
+    else (grown ? [3, 0, 2, 1, 4] : [0, 2, 1]).forEach(i => add('tree-' + i, 'Look in the tree ' + TREE_NAMES[i], () => {
+      if (i !== hiding()) { page.asked = 'hide' + seek.round; rustle(trees[i]); return; }
+      page.asked = ''; job('tree', { at: () => trees[i].at.clone().add(V(0, 0.13 * trees[0].k, 0)), ready: () => seek.phase === 'seek' && seek.t > 1.05 });
+    }, seek.phase !== 'seek' || pilot.now?.id === 'tree')); menuToo();
+  } else if (state === 'copy') {
+    if (copy.phase === 'perch') add('hand', 'Hold out your hand', () => holdHand(V(0.05, 0.1, 0.08), () => state !== 'copy'), pilot.now?.id === 'hand');
+    else [['left', 'Tilt left'], ['right', 'Tilt right'], ['up', 'Look up']].forEach(([m, label]) => add('move-' + m, label, () => { copy.flip ??= false; job('move', { at: () => MOVES_AT[m], hold: 0.35, ready: () => ['intro', 'turn', 'together'].includes(copy.phase) }); }, !['intro', 'turn', 'together'].includes(copy.phase))); menuToo();
+  } else if (state === 'finale' && hunt.phase) {
+    [3, 0, 2, 1, 4].forEach(i => add('spot-' + i, 'Send ' + first + ' ' + SPOT_NAMES[i].replace(',', ''), () => {
+      if (i === rustling()) { page.asked = ''; send(); return; } page.asked = 'hunt' + hunt.round; hunt.miss = 2.6; hunt.clue = Math.min(hunt.clue, 0.5); sfx.rustle(intoRoom(inMeadow(SPOTS[i])), 0.1);
+    }, hunt.phase !== 'listen' || hunt.t < 0.6)); add('leave', 'All done: stop the hunt', () => pressSign(leave), !['listen', 'back', 'eat'].includes(hunt.phase)); menuToo();
+  } else if (state === 'finale' && grown) {
+    const M = hands[MOUSE], away = ['air', 'down'].includes(toy.mode);
+    if (activity === 'dress') hats.filter(x => x.got).forEach(x => add('hat-' + x.title, (x.worn ? 'Take off the ' : 'Put on the ') + x.title, wear.bind(null, x, !x.worn), !there(x) || !!x.by, x.isNew ? 'New!' : ''));
+    if (activity === 'fetch') [['left', -0.36, 0.12], ['straight ahead', 0, 0.26], ['right', 0.36, 0.12]].forEach(([where, x, y]) => add('toss-' + where, 'Toss the mouse ' + (x ? 'to the ' : '') + where, () => tossTo(x, y), !['home', 'beak'].includes(toy.mode) || (toy.mode === 'beak' && toy.coming) || sizes.fetch < 0.6 || pilot.now?.id === 'toss'));
+    if (buddy === M) add('home', 'Send ' + first + ' back to the nest', () => pilotOff());
+    else if (call.t > 0 || (toy.mode === 'beak' && toy.due)) add('hand', 'Hold out your hand', () => holdHand(V(0.27, 0.06, 0.08), () => !(buddy === M || call.t > 0 || toy.mode === 'beak')), pilot.now?.id === 'hand');
+    else add('bell', 'Ring the bell to call ' + first, () => job('bell', { at: () => BELL_AT, ready: () => bell.out > 0.95 }), away);
+    add('pet', 'Pet ' + first, () => job('pet', { at: () => O.pos.clone().add(V(-0.02, 0.09 * O.size, 0)), hold: 2.2, ready: () => O.pos.length() < 0.1 }), away || pilot.now?.id === 'pet'); menuToo();
+  }
+  return list;
+}
+// Where each button lies in the picture: { b: a sign in the game } or { at: its middle, w, h: size in meters }. The player sees the thing itself, and the button is an outline around it while it has the focus.
+// Buttons for which there is nothing to see get a small sign of their own: { at, sign: true }.
+const ON_STUMP = V(0, -0.115, 0.1), SIGNS_AT = {
+  begin: ON_STUMP, warm: ON_STUMP, feed: ON_STUMP, hand: ON_STUMP, home: ON_STUMP, 'move-left': V(-0.3, 0.13, 0.08), 'move-right': V(0.3, 0.13, 0.08), 'move-up': V(0, 0.39, 0.08),
+  'star-left': V(-0.42, 0.24, 0.08), 'star-middle': V(0, 0.41, 0.08), 'star-right': V(0.42, 0.24, 0.08), 'toss-left': V(-0.44, 0.07, 0.08), 'toss-straight ahead': V(0, 0.41, 0.08), 'toss-right': V(0.44, 0.07, 0.08),
+};
+function placeOf(key) {
+  if (SIGNS_AT[key]) return { at: SIGNS_AT[key], sign: true }; const [kind, ...rest] = key.split('-'), id = rest.join('-');
+  if (kind === 'game') return { b: signs.find(b => b.game.id === id) };
+  if (kind === 'tree') { const t = trees[id]; return { at: t.at.clone().add(V(0, 0.12 * t.k, 0)), w: 0.46 * t.k, h: 0.52 * t.k, round: true }; }
+  if (kind === 'spot') { const [x, z] = SPOTS[id]; return { at: intoRoom(inMeadow([x, z]).add(V(0, 0.12, 0))), w: z < -2.5 ? 0.13 : 0.17, h: z < -2.5 ? 0.12 : 0.16, round: true, window: true }; }
+  if (kind === 'hat') { const box = new THREE.Box3().setFromObject(hats.find(x => x.title === id).g), s = box.getSize(V()); return { at: root.worldToLocal(box.getCenter(V())), w: Math.max(0.05, s.x), h: Math.max(0.05, s.y) }; }
+  if (kind === 'hopper') return { at: hoppers[id].g.position, w: 0.09, h: 0.09 };
+  if (key === 'bell') return { at: BELL_AT.clone().add(V(0, 0.012, 0)), w: 0.08, h: 0.085 };
+  if (key === 'egg') return { at: V(0, 0.05, 0), w: 0.11, h: 0.14 };
+  if (key === 'pet') return { at: O.pos.clone().add(V(0, 0.092 * O.size, 0)), w: 0.125 * O.size, h: 0.19 * O.size };
+  return { b: { menu: menuSign, close: menuSign, keep, sure, skip, leave }[key] };
+}
+function boxOf(key) { // in pixels, from the top left of the picture: x and y of the middle, w and h
+  const p = placeOf(key), W = el.clientWidth, H = el.clientHeight, at = p.b ? p.b.g.localToWorld(V(0, 0, p.b.front)) : root.localToWorld(p.at.clone()), sizeAt = p => H / 2 / Math.tan(Math.PI / 8) / Math.max(0.1, p.clone().applyMatrix4(camera.matrixWorldInverse).z * -1); let size = sizeAt(at); at.project(camera);
+  if (p.window) { // some places in the meadow lie behind the edge of the window: then where the meadow ends on that side
+    const mid = root.localToWorld(night.position.clone()), most = PANE * night.scale.x * 0.72; size = sizeAt(mid); mid.project(camera); const dx = (at.x - mid.x) / 2 * W, dy = (at.y - mid.y) / 2 * H, k = Math.min(1, most * size / Math.max(1, Math.hypot(dx, dy))); at.x = mid.x + dx * k / W * 2; at.y = mid.y + dy * k / H * 2;
+  }
+  return { ...p, x: (at.x + 1) / 2 * W, y: (1 - at.y) / 2 * H, w: (p.b?.w ?? p.w ?? 0) * size + 6, h: (p.b?.h ?? p.h ?? 0) * size + 6 };
+}
+const thingAt = e => {
+  const r = el.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, on = key => { const q = boxOf(key); return Math.abs(q.x - x) < q.w / 2 && Math.abs(q.y - y) < q.h / 2; };
+  const food = state === 'feed' && !menu.open && hoppers.find((b, i) => !b.eaten && !b.by && on('hopper-' + i)); if (food) return { run: () => feedOne(food) };
+  return actions().find(a => /^(hat-|warm|pet)/.test(a.key) && !a.off && on(a.key === 'warm' ? 'egg' : a.key));
+};
+function placeButtons() { // over the things in the picture
+  if (!page.pic) return;
+  for (const [key, b] of buttons) {
+    if (!b.act) continue; const q = boxOf(key); if (q.sign) { // all of it in view, below the settings and, on the stump, beside the sign that hangs there
+      const half = b.offsetWidth / 2 + 8, tall = b.offsetHeight / 2 + 4, beside = q.at === ON_STUMP && ['menu', 'skip'].find(k => buttons.has(k)), s = beside && boxOf(beside);
+      q.x = clamp(q.x, half, (s ? Math.min(el.clientWidth, s.x - s.w / 2) : el.clientWidth) - half); q.y = clamp(q.y, 52 + tall, el.clientHeight - tall);
+    }
+    const to = [q.x, q.y, q.sign ? 0 : q.w, q.sign ? 0 : q.h].map(Math.round).join(' '); if (b.dataset.at === to) continue; b.dataset.at = to;
+    b.className = q.sign ? 'sign' : q.window ? 'spot' : q.round ? 'round' : q.b ? 'worded' : ''; const [x, y, w, h] = to.split(' '); Object.assign(b.style, { left: x + 'px', top: y + 'px', width: q.sign ? '' : w + 'px', height: q.sign ? '' : h + 'px' });
+  }
+}
+const NEXT = { bell: ['hand'], hand: ['home', 'bell'], home: ['bell'], close: ['menu'], keep: ['menu'], begin: ['warm'] }; // where the focus goes when a button makes way for another. Otherwise: to the first one
+function drawButtons() {
+  const list = actions(), had = usingButtons() ? document.activeElement.dataset.key : null; $('play').hidden = !!paused || !!trial;
+  if (!list.length) { buttons.forEach(b => b.setAttribute('aria-disabled', 'true')); buttons.forEach(b => { b.act = null; }); return; }
+  const keys = new Set(list.map(a => a.key)); for (const [key, b] of buttons) if (!keys.has(key) && key !== had) { b.remove(); buttons.delete(key); }
+  const old = had && !keys.has(had) ? buttons.get(had) : null; let before = acts.firstChild;
+  for (const a of list) {
+    let b = buttons.get(a.key);
+    if (!b) { b = document.createElement('button'); b.type = 'button'; b.dataset.key = a.key; b.append(document.createElement('span'), document.createElement('small')); b.onclick = () => { if (!b.act || b.act.off || page.halted) return; audioOn(); reached(); b.act.run(); says.tick = 0; }; buttons.set(a.key, b); }
+    while (before && before === old) before = before.nextSibling;
+    if (b === before) before = b.nextSibling; else acts.insertBefore(b, before); // buttons that are already in place aren't moved, or they would lose the focus
+    const [label, more] = b.children; if (label.textContent !== a.label) label.textContent = a.label; if (more.textContent !== a.more) more.textContent = a.more; more.hidden = !a.more;
+    b.act = a; if (b.getAttribute('aria-disabled') !== String(!!a.off)) b.setAttribute('aria-disabled', String(!!a.off));
+  }
+  placeButtons(); if (!menu.open && !menu.asked && !old) page.back = false;
+  if (old) { const to = (page.back ? ['menu'] : NEXT[had] ?? []).find(k => keys.has(k)) ?? list[0].key; buttons.get(to).focus({ preventScroll: false }); old.remove(); buttons.delete(had); page.back = false; }
+}
+function describe() { // the picture, for people who can't see it
+  if (state === 'ready' || state === 'warm') return 'A spotted egg in a nest on a tree stump.';
+  const wearing = hats.filter(x => x.worn).map(x => 'a ' + x.title), who_ = grown ? name + ', a grown owl' : 'A young owl', look = who_ + ' with ' + (COLOR_NAMES[who.color % OWL_COLORS.length] ?? 'colorful') + ' feathers' + (wearing.length ? ', wearing ' + wearing.join(' and ') : '');
+  return look + (state === 'hide' && seek.phase !== 'found' ? ', playing hide and seek among ' + (grown ? 'five' : 'three') + ' trees.' : hunt.phase ? ', beside a round window onto a moonlit meadow.' : buddy === hands[MOUSE] && sat ? ', sitting on your hand.' : ', at its nest on a tree stump.');
+}
+function showPage(gone) {
+  if (!page.play) return; panel.visible = false; says.tick -= gone; says.look -= gone; says.t += gone; says.clear -= gone; says.same -= gone;
+  if (says.tick <= 0) { says.tick = 0.1; drawButtons(); const more = usingButtons() && buttons.get(document.activeElement.dataset.key)?.act?.more || ''; if ($('more').textContent !== more) $('more').textContent = more; }
+  placeButtons(); const begun = !['ready', 'warm'].includes(state); if (note.hidden !== begun) note.hidden = begun; // how to play: only at the start
+  const dim = Math.round(ss(hunt.dark, 0, 1) * 20) / 20; if (dim !== says.dim) { says.dim = dim; document.body.style.backgroundColor = dim ? 'rgb(' + [[39, 5], [48, 9], [79, 32]].map(([a, b]) => Math.round(a + (b - a) * 0.42 * dim)).join() + ')' : ''; } // at night the whole page gets darker with the picture
+  if (says.look <= 0) { says.look = 1; const d = describe(); if ($('stage').getAttribute('aria-label') !== d) $('stage').setAttribute('aria-label', d); }
+  if (says.waits !== says.spoken && says.t > 0.45) { says.spoken = says.waits; $('live').textContent = says.waits; says.clear = 6; } // a caption that is gone again at once isn't read out
+  else if (says.clear <= 0 && $('live').textContent) $('live').textContent = ''; // the same words are on the page already
+}
+const crowded = matchMedia('(max-width: 699px), (max-height: 479px), (forced-colors: active)'); // small windows, phones, magnified pages and high contrast: a list of buttons under the picture instead
+// Players with a mouse or a finger don't need the buttons, so those stay out of sight. They are always there for a keyboard, a screen reader or voice control, and can be seen as soon as one of those is used.
+function layOut() { // the buttons lie over the picture, or in a list under it
+  page.pic = page.play && !(page.show && (page.list || crowded.matches)); document.documentElement.classList.toggle('pic', page.pic); document.documentElement.classList.toggle('shown', page.show); $('list').hidden = crowded.matches || !page.show;
+  for (const b of buttons.values()) { b.removeAttribute('style'); b.className = ''; delete b.dataset.at; } if (page.play) { note.textContent = (!page.show ? (HAS_MOUSE ? 'Playing with a keyboard? Press Tab. ' : '') : page.pic ? 'Click the things in the picture, or use the Tab and Enter keys. ' : 'You can also click and drag in the picture. ') + page.how; fit(); placeButtons(); }
+}
+crowded.addEventListener('change', layOut);
+function showButtons(on, by) { page.by = by; if (page.show === on) return; page.show = on; says.same = 0.3; settings(); layOut(); }
+const reached = () => { if (page.play && !page.show && page.by !== 'player') showButtons(true, 'keys'); }; // the mouse can't get to a button that is out of sight, so this is somebody who plays without one
+const strong = matchMedia('(forced-colors: active)'), forStrong = () => { if (page.by !== 'player') showButtons(strong.matches, ''); }; strong.addEventListener('change', forStrong); // high contrast: painted signs may be hard to read
+function setPlay(on) { page.play = on; document.body.style.backgroundColor = ''; says.dim = 0; page.halted = false; settings(); pilotOff(); document.documentElement.classList.toggle('play', on); $('play').hidden = !on; $('here').hidden = on || !mode; note.hidden = false; capKey = ''; panel.visible = !on; if (on) { $('live').textContent = ''; $('stage').setAttribute('role', 'img'); drawButtons(); } else { $('stage').removeAttribute('role'); $('stage').removeAttribute('aria-label'); } says.look = 0; layOut(); fit(); }
+$('here').onclick = () => { if (paused) resume(); setPlay(true); $('title').focus(); };
+const settings = () => { $('sound').textContent = 'Sound: ' + (page.sound ? 'on' : 'off'); $('show').textContent = 'Show buttons: ' + (page.show ? 'on' : 'off'); $('list').textContent = 'Buttons in a list: ' + (page.list ? 'on' : 'off'); $('calm').textContent = 'Calm motion: ' + (page.calm ? 'on' : 'off'); $('pause').textContent = page.halted ? 'Resume the game' : 'Pause the game'; acts.inert = page.halted; };
+$('sound').onclick = () => { page.sound = !page.sound; audioOn(); if (master) master.gain.value = page.sound ? 1 : 0; settings(); };
+$('show').onclick = () => showButtons(!page.show, 'player');
+$('list').onclick = () => { page.list = !page.list; settings(); layOut(); };
+$('calm').onclick = () => { page.calm = !page.calm; settings(); }; $('pause').onclick = () => { page.halted = !page.halted; settings(); }; settings(); forStrong();
+addEventListener('keydown', e => {
+  if (onPage() && e.repeat && (e.key === 'Enter' || e.key === ' ') && acts.contains(e.target)) e.preventDefault(); // a key that is held down presses once
+  if (e.key === 'Escape' && onPage() && page.play && !page.halted) { if (menu.open) menu.asked = page.back = true; else acts.classList.add('bare'); } // bare: without the label next to the outline, in case it covers something
+});
+acts.addEventListener('focusin', () => { acts.classList.remove('bare'); reached(); });
+if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { if (page.play) fit(); }).observe($('stage'));
 async function check() {
   try { if (await navigator.xr?.isSessionSupported('immersive-ar')) mode = 'immersive-ar'; else if (await navigator.xr?.isSessionSupported('immersive-vr')) mode = 'immersive-vr'; } catch { /* no headset */ }
-  if (mode) { enter.hidden = false; testing.hidden = !readout; greet(); }
-  else if (document.featurePolicy?.allowsFeature?.('xr-spatial-tracking') === false) note.textContent = 'Preview mode. This website blocks headset mode, so the full game needs a different host.';
-  else if (/Android/.test(navigator.userAgent) && /Firefox|SamsungBrowser|OPR\/|EdgA|DuckDuckGo/.test(navigator.userAgent)) note.textContent = 'Preview mode. To play in your room, open this page in Chrome.';
-  else note.textContent = 'Preview mode. To play in your room, open this page in the web browser on your headset.';
+  if (mode) { enter.hidden = false; testing.hidden = !readout; greet(); setPlay(false); return; }
+  if (document.featurePolicy?.allowsFeature?.('xr-spatial-tracking') === false) page.how = 'This website blocks headset mode, so the full game needs a different host.';
+  else if (/Android/.test(navigator.userAgent) && /Firefox|SamsungBrowser|OPR\/|EdgA|DuckDuckGo/.test(navigator.userAgent)) page.how = 'To play in your room, open this page in Chrome.';
+  else page.how = 'To play in your room, open this page in the web browser on your headset.';
+  setPlay(true);
 }
 check();
 const enterGame = async test => {
@@ -1867,7 +2099,7 @@ const enterGame = async test => {
     renderer.xr.setFramebufferScaleFactor(easy && !test ? EASY_SIZE : 1);
     if (mode === 'immersive-ar') scene.background = null;
     s.addEventListener('end', () => { const kept = !trial && !['ready', 'warm', 'hatch'].includes(state); if (trial) endTrial(); scene.background = BG; ui.hidden = false; enter.disabled = testing.disabled = false; handheld = pointing = pinchEvents = pace.on = false; hands.forEach(releaseAll); if (kept) pause(); else reset(); greet(); setTimeout(() => { placeRoot(); fit(); }, 50); });
-    await renderer.xr.setSession(s); ui.hidden = true; if (paused && !test) resume(); else reset(); if (test) startTrial(); else setPace(0);
+    await renderer.xr.setSession(s); setPlay(false); ui.hidden = true; if (paused && !test) resume(); else reset(); if (test) startTrial(); else setPace(0);
   } catch (e) { enter.disabled = testing.disabled = false; note.textContent = e.name === 'NotAllowedError' || e.name === 'SecurityError'
     ? 'The game needs permission to use your room and your hands. Press start again and choose Allow. If nothing asks you, allow it in the browser\'s settings for this site.'
     : 'Could not start: ' + e.message; }

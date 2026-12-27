@@ -25,7 +25,7 @@ The first playthrough takes 3 to 4 minutes. After that, a menu on the tree offer
 | Meta Quest 3 | Tested |
 | Samsung Galaxy XR | Should work in Chrome, not tested yet |
 | Android phone with AR | Works in Chrome, but designed for headsets |
-| Computer | Preview with a mouse |
+| Computer | Play on the page with a mouse, or with a keyboard and a screen reader |
 
 ## Development
 

@@ -19,9 +19,36 @@ html,body{margin:0;height:100%;overflow:hidden;background:#27304f;font-family:sy
 #enter:focus-visible,#test:focus-visible,#swap:focus-visible,#owls a:focus-visible{outline:4px solid #fff}
 #owls{display:table;margin:0 auto 14px;padding:10px 20px;border-radius:16px;background:rgba(24,28,50,.9);font-size:17px;line-height:1.5}#owls a{pointer-events:auto;color:#ffd37a}
 #note{width:fit-content;max-width:34em;box-sizing:border-box;margin:12px auto;padding:8px 18px;border-radius:14px;background:rgba(24,28,50,.9);font-size:15px;line-height:1.45;color:#dfe5fa;text-wrap:balance}#note:empty{display:none}
-#live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-</style></head><body>
-<div id="stage"></div><div id="live" aria-live="polite"></div>
-<div id="ui"><p id="owls" hidden></p><button id="enter" hidden>Start in headset</button><p id="note"></p><button id="swap" hidden>Start with a new egg</button> <button id="test" hidden>Smoothness test (1 minute)</button><br><pre id="results" hidden></pre></div>
+h1,#live{position:absolute;margin:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#here{pointer-events:auto;font:600 15px system-ui,sans-serif;margin:10px 0 0;padding:9px 18px;border:2px solid #dfe5fa;border-radius:24px;background:#27304f;color:#fff;cursor:pointer}
+#here:focus-visible,#play button:focus-visible{outline:4px solid #fff;outline-offset:3px}
+.play,.play body{height:auto;overflow:visible}
+.play #stage{position:relative;overflow:hidden;height:clamp(200px,56vh,1000px)}.play #stage canvas{position:absolute}
+.play #ui{position:static;max-width:60rem;margin:0 auto;box-sizing:border-box;padding:0 16px 24px}
+#play h2{margin:14px 0 4px;font-size:1.6rem;line-height:1.2;color:#ffd37a}#words{margin:0 0 14px;font-size:1.2rem;line-height:1.45;min-height:1.45em}
+#acts,#prefs{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}#prefs{margin:18px 0 14px}
+#play button{pointer-events:auto;min-height:48px;font:700 1.05rem system-ui,sans-serif;padding:8px 18px;border:3px solid #8a5a35;border-radius:12px;background:#fff4dc;color:#3a2618;cursor:pointer}#acts button:hover{background:#ffe3a8}#acts [data-key=menu],#acts [data-key=close],#acts [data-key=menu]:hover,#acts [data-key=close]:hover{background:#c23a22;color:#fff}
+#play small{display:block;font-weight:500;font-size:.85rem}#play small[hidden]{display:none}
+#acts button[aria-disabled=true],#acts button[aria-disabled=true]:hover{background:#27304f;color:#c3cae6;border:2px dashed #8d97c2;cursor:default}#acts[inert]{opacity:.5}
+#prefs button{background:none;color:#fff;border:2px solid #dfe5fa;font-weight:600;font-size:.95rem;min-height:44px;padding:8px 18px}
+main{position:relative}#more{display:none}
+.pic #stage{height:max(340px,calc(100vh - 190px))}.pic #play h2{margin-top:10px}.pic #words{margin-bottom:2px}.pic #more{display:block;margin:0;min-height:1.5em;line-height:1.5;color:#dfe5fa}
+.pic #acts{position:absolute;left:0;top:0;width:100%;height:max(340px,calc(100vh - 190px));display:block;overflow:clip}
+.pic #acts button,.pic #acts button:hover{background:none}.pic #acts button{position:absolute;box-sizing:border-box;min-height:0;margin:0;padding:0;transform:translate(-50%,-50%);pointer-events:none;border:0;border-radius:14px;background:none;color:#fff}
+.pic #acts .round,.pic #acts .spot{border-radius:50%}
+.pic #acts span{position:absolute;left:50%;top:calc(100% + 12px);transform:translateX(-50%);white-space:nowrap;padding:6px 12px;border-radius:10px;background:#181c32;font-size:1rem;opacity:0}.pic #acts .round span{top:50%;transform:translate(-50%,-50%)}
+.pic #acts button:focus-visible{z-index:2;outline:4px solid #fff;outline-offset:2px;box-shadow:0 0 0 9px #232843}.pic #acts button:focus-visible span{opacity:1}.pic #acts .worded span,.pic #acts.bare button:not(.sign) span{opacity:0!important}
+.pic #acts small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.pic #acts .sign{pointer-events:auto;min-height:44px;width:max-content;max-width:17rem;padding:8px 16px;border:3px solid #8a5a35;border-radius:12px;background:#fff4dc;color:#3a2618;font-size:1.05rem}.pic #acts .sign span{position:static;transform:none;white-space:normal;padding:0;background:none;opacity:1}
+.pic #acts .sign:hover{background:#ffe3a8}.pic #acts .sign[aria-disabled=true]{border:2px dashed #8d97c2;background:#27304f;color:#c3cae6}
+.pic #prefs{position:absolute;right:12px;top:10px;margin:0;gap:2px}.pic #prefs button{min-height:36px;padding:4px 10px;border:0;background:none;color:#dfe5fa;font-size:.9rem;font-weight:500;text-decoration:underline;text-underline-offset:4px}
+.pic #acts [data-key=home]{max-width:12.5rem;line-height:1.2}
+.pic:not(.shown) #acts .sign:not(:focus-visible){opacity:0;pointer-events:none}#title:focus{outline:none}
+.play #ui br,.pic:not(.shown) #more{display:none}.pic #note{max-width:none;margin:6px auto 0;padding:0;background:none}
+@media (max-width:699px),(max-height:479px){.pic #stage,.pic #acts{height:clamp(200px,60vh,1000px)}.pic #prefs{position:static;margin:14px 0 0}}
+</style></head><body><main>
+<h1>Hatchling</h1><div id="stage"></div>
+<div id="ui"><section id="play" aria-labelledby="title" hidden><h2 id="title" tabindex="-1">Hatchling</h2><p id="words"></p><p id="more" aria-hidden="true"></p><div id="acts" role="group" aria-label="What you can do"></div><div id="prefs" role="group" aria-label="Settings"><button type="button" id="sound"></button><button type="button" id="calm"></button><button type="button" id="show"></button><button type="button" id="list"></button><button type="button" id="pause"></button></div></section>
+<p id="owls" hidden></p><button id="enter" hidden>Start in headset</button><br><button id="here" type="button" hidden>Play on this page instead</button><p id="note"></p><button id="swap" hidden>Start with a new egg</button> <button id="test" hidden>Smoothness test (1 minute)</button><br><pre id="results" hidden></pre></div><div id="live" aria-live="polite"></div></main>
 <script type="module">${js}</script></body></html>`);
 console.log(fs.statSync('index.html').size);
