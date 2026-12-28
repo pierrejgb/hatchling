@@ -201,16 +201,18 @@ mesh(form(84, 52, d => {
   return mix(mix(CREAM, PEACH, ss(-f, 0.009, 0.016) * 0.45), mix(DARK, top, ss(f, 0.0018, 0.0055)), ss(f, -0.0008, 0.0012));
 }, true), plumage, head);
 const lids = [], smiles = [], tufts = [], EYE = 0.0152;
+// The parts of an eye stick through each other, and what you see is the line where they meet. Their rings of points face forward and have many corners, so that line is a clean circle. The back is open: it is inside the head.
+const eyeBall = new THREE.SphereGeometry(1, 64, 18, 0, 2 * Math.PI, 0, 0.7 * Math.PI).rotateX(Math.PI / 2);
 [-1, 1].forEach(s => {
   const at = (x, y, z) => V(x * EYE, y * EYE, z * EYE).applyEuler(turn).add(V(s * 0.0205, 0.0205, 0.0388)).toArray(), turn = new THREE.Euler(-0.03, s * 0.22, 0), r = [-0.03, s * 0.22, 0];
-  const part = (m, p, sx, sz) => mesh(ball, m, head, at(...p), [EYE * sx, EYE * sx, EYE * sz], r);
+  const part = (m, p, sx, sz) => mesh(eyeBall, m, head, at(...p), [EYE * sx, EYE * sx, EYE * sz], r);
   part(apricot, [0, 0, -0.05], 1.07, 0.44); part(amber, [0, 0, 0], 1, 0.5); part(pupilMat, [-s * 0.05, 0, 0.2], 0.74, 0.38);
   { // one gleam, on the same side in both eyes. It lies flat on the pupil, so both look equally round
     const x = 0.27 - s * 0.065, y = 0.3, z = 0.38 * Math.sqrt(1 - (x * x + y * y) / 0.74 ** 2), out = V(x / 0.74 ** 2, y / 0.74 ** 2, z / 0.38 ** 2).normalize();
     const flat = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromEuler(turn).multiply(new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), out))); mesh(ball, white, head, at(x - s * 0.05, y, 0.2 + z), [EYE * 0.19, EYE * 0.19, EYE * 0.035], [flat.x, flat.y, flat.z]);
   }
   const face = new THREE.Group(); head.add(face);
-  const lid = mesh(ball, lidMat, face, at(0, 0, 0.03), [EYE * 1.08, EYE * 1.08, EYE * 0.72], r); lid.visible = false; lids.push(lid);
+  const lid = mesh(eyeBall, lidMat, face, at(0, 0, 0.03), [EYE * 1.1, EYE * 1.1, EYE * 0.72], r); /* a little wider than the rim, or that shows from the side */ lid.visible = false; lids.push(lid);
   const smile = mesh(new THREE.TorusGeometry(EYE * 0.62, EYE * 0.085, 8, 20, Math.PI), black, face, at(0, -0.25, 0.7), [1, 1, 1], r); smile.visible = false; smiles.push(smile);
   const t = new THREE.Group(); t.position.set(s * 0.024, 0.049, 0.018); t.rotation.set(-0.3, s * 0.35, -s * 0.85); head.add(t);
   [[0, 0.047, 0.0052, 0.1], [0.004, 0.038, 0.005, -0.1], [-0.004, 0.036, 0.0048, 0.3], [0.008, 0.028, 0.0046, -0.28]]
@@ -759,10 +761,11 @@ function makeSign(parent, p, turn, [w, h], game, color, title = game.title, [shi
 const onBranch = (s, i) => [[s * 0.232, 0.195 - i * 0.076, 0.028 + i * 0.014], [-0.22 - i * 0.07, -s * 0.3, s * [0.03, -0.025, 0.02][i]]]; // where a sign goes, and how it is turned
 const [branches, twigs] = [[[0.12, -0.12, 0.05], [0.17, -0.07, 0.06], [0.2, -0.02, 0.03], [0.225, 0.06, 0.005], [0.215, 0.15, -0.01], [0.235, 0.235, -0.02]], [[0.12, -0.12, 0.05], [0.155, -0.072, 0.065], [0.195, -0.047, 0.076], [0.246, -0.038, 0.076]]].map((path, k) => [-1, 1].map(s => {
   const g = new THREE.Group(), at = path.map(([x, y, z]) => [s * x, y, z]); menuTree.add(g); twiggy(g, at, k ? 0.0092 : 0.0125);
-  sprigs(g, (k ? [[0.252, -0.031, 0.078, -0.7], [0.176, -0.049, 0.078, 0.6]] : [[0.19, -0.03, 0.055, -0.6], [0.247, 0.236, -0.016, 0.5], [0.222, 0.247, -0.018, -0.7], [0.137, 0.15, 0.004, 0.4], [0.33, 0.112, 0.02, -0.4], [0.142, 0.03, 0.03, 0.5]]).map(([x, y, z, r]) => [s * x, y, z, s * r]));
+  sprigs(g, (k ? [[0.255, -0.032, 0.077, 0.6], [0.176, -0.049, 0.078, 0.6]] : [[0.19, -0.03, 0.055, -0.6], [0.247, 0.236, -0.016, 0.5], [0.222, 0.247, -0.018, -0.7], [0.137, 0.15, 0.004, 0.4], [0.33, 0.112, 0.02, -0.4], [0.142, 0.03, 0.03, 0.5]]).map(([x, y, z, r]) => [s * x, y, z, s * r]));
   if (!k) [[at[4], [0.142, 0.144, 0.002]], [at[3], [0.324, 0.106, 0.016]], [at[2], [0.146, 0.024, 0.028]]].forEach(([from, [x, y, z]]) => limb(g, from, [s * x, y, z], 0.0045, 0.0025, wood));
   fuse(g); const hook = new THREE.Group(), strings = new THREE.Group(); if (k) { // two strings, and room for a sign that sways a little
-    g.add(hook); hook.add(strings); hook.position.set(s * 0.206, -0.045, 0.078); [-1, 1].forEach(e => limb(strings, [e * 0.032, 0, -0.001], [e * 0.031, -0.049, 0.008 + e * s * 0.0077], 0.0011, 0.0011, cloth));
+    g.add(hook); hook.add(strings); hook.position.set(s * 0.206, -0.045, 0.078); const inTwig = x => { const i = Math.abs(x) < Math.abs(at[2][0]) ? 1 : 2, u = (x - at[i][0]) / (at[i + 1][0] - at[i][0]); return at[i].map((v, j) => v + (at[i + 1][j] - v) * u - hook.position.getComponent(j)); }; // the middle of the twig at this x, seen from the hook: the twig slopes, so each string starts at its own height
+    [-1, 1].forEach(e => limb(strings, inTwig(hook.position.x + e * 0.032), [e * 0.031, -0.049, 0.008 + e * s * 0.0077], 0.0011, 0.0011, cloth));
   } return { g, hook, strings, base: V(...at[0]) };
 }));
 const hung = (k, ...a) => makeSign(twigs[k].hook, [0, -0.069, 0.018], [-0.45, k ? -0.25 : 0.25, 0], HUNG, ...a), signs = GAMES.map(x => x.at ? makeSign(menuTree, ...onBranch(...x.at), SIGN, x, x.color) : hung(0, x, x.color));
@@ -1837,7 +1840,7 @@ if (readout) {
   readout.width = 1024; readout.height = 184; const x = readout.getContext('2d'), t = new THREE.CanvasTexture(readout); t.colorSpace = THREE.SRGBColorSpace;
   readoutSign = mesh(new THREE.PlaneGeometry(0.4, 0.4 * 184 / 1024), new THREE.MeshBasicMaterial({ map: t }), root, [0, 0.511, -0.12]);
   report = (speed, busy) => { x.fillStyle = '#181c32'; x.fillRect(0, 0, 1024, 184); x.fillStyle = '#ffffff'; x.font = '500 50px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.fillText(`${speed.toFixed(0)} of ${pace.rate.toFixed(0)} per second · ${(pace.share * 100).toFixed(0)}% late · ${(busy * 1000).toFixed(1)} ms · ${easy ? 'size ' + EASY_SIZE * 100 + '%' : 'setting ' + (pace.at + 1)}`, 512, 40, 990);
+    x.fillText(`${speed.toFixed(0)} of ${pace.rate.toFixed(0)} per second · ${(pace.share * 100).toFixed(0)}% late · ${(busy * 1000).toFixed(1)} ms · ${easy ? 'size ' + EASY_SIZE * 100 + '%' : 'setting ' + (pace.at + 1)} · ${(renderer.xr.getBaseLayer()?.antialias ?? true) ? 'smooth' : 'rough'} edges`, 512, 40, 990); // the newer way of drawing doesn't say, but there three smooths the edges itself
     const odd = Object.entries(oddities.list); x.font = '500 40px system-ui, sans-serif'; x.fillStyle = odd.length ? '#ffd37a' : '#9aa3c7'; x.fillText(odd.length ? 'Hands ignored: ' + odd.map(([k, n]) => `${k} ${n}×`).join(', ') + '. Last: ' + oddities.last : 'No strange hand readings so far', 512, 94, 990);
     x.fillStyle = '#9aa3c7'; x.fillText(lastCall.text ? 'Owl called by ' + lastCall.text : 'Nobody has called the owl yet', 512, 146, 990); t.needsUpdate = true; };
 }
