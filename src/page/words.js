@@ -1,0 +1,94 @@
+// What the captions say on the page.
+
+import { SPOTS } from '../world/night-window.js';
+import { stampsText } from '../menu/menu.js';
+import { seek } from '../games/hide-and-seek.js';
+import { MOVE_WORDS } from '../games/copycat.js';
+import { hunt } from '../games/night-hunt.js';
+
+// of trees and SPOTS
+export const TREE_NAMES = ['on the left', 'on the right', 'in the middle', 'on the far left', 'on the far right'];
+
+export const SPOT_NAMES = [
+  'close by, on the left',
+  'close by, on the right',
+  'straight ahead',
+  'far away, on the left',
+  'far away, on the right',
+];
+
+const sideOf = i => ['on the left', 'on the right', null, 'on the left', 'on the right'][i];
+export const hidingTree = () => seek.order[seek.round];
+export const rustlingSpot = () => SPOTS.indexOf(hunt.spots[hunt.round]);
+
+const listMoves = moves => moves.map(m => MOVE_WORDS[m]).join(', ');
+
+export const PAGE_WORDS = {
+  start: { buttons: 'Press Begin, or click the picture.', mouse: 'Tap anywhere to begin.' },
+  skip: { buttons: 'Click here to skip ahead to a grown owl and all the games.' },
+  egg: {
+    title: 'A spotted egg',
+    buttons: 'Something is inside. Warm the egg to find out what it is.',
+    mouse: 'Something is inside. Tap the egg to warm it.',
+  },
+  warming: { title: 'A spotted egg', both: 'It feels you! The egg is getting warm.' },
+  feed: {
+    title: 'Feeding time!',
+    buttons: v => 'Your owl is hungry. ' + v.left + (v.left === 1 ? ' grasshopper' : ' grasshoppers') + ' left.',
+    mouse: 'Drag a grasshopper to your owl, or just tap it.',
+  },
+  bring: { title: 'Feeding time!', both: 'Bring the grasshopper to the owl.' },
+  bell: { buttons: 'The bell calls your owl to you.' },
+  hand: { buttons: 'Hold out your hand. The owl will come to you.' },
+  star: {
+    title: 'Hang stars',
+    buttons: v => 'Hang a star for your owl to catch. ' + v.left + ' to go!',
+    mouse: v => 'Tap open space to hang a star. ' + v.left + ' to go!',
+  },
+  hide: {
+    both: v =>
+      v.near
+        ? 'Not that one. The hoot comes from the tree ' + TREE_NAMES[v.tree] + '.'
+        : 'You hear a hoot ' + (sideOf(v.tree) ?? TREE_NAMES[v.tree]) + '. Which tree is it?',
+  },
+  rustle: {
+    both: v =>
+      'Something rustles ' +
+      (v.near || !sideOf(v.spot) ? SPOT_NAMES[v.spot] + '.' : sideOf(v.spot) + '. Is it close by or far away?'),
+  },
+  copy: { buttons: (v, first) => 'Tilt left, tilt right or look up. ' + first + ' copies you!' },
+
+  // all the moves in one go, or each would cut off the one before
+  watch: {
+    both: (v, first) => 'Watch ' + first + (v.shown ? ': ' + listMoves(v.moves.slice(0, v.shown)) : '') + '.',
+    aloud: (v, first, title) => [title, 'Watch: ' + listMoves(v.moves) + '.'],
+  },
+  repeat: {
+    both: v =>
+      'Do the same' +
+      (v.moves.length > 1 ? ' ' + v.moves.length + ' moves. ' + v.done + ' of ' + v.moves.length + ' done.' : '.'),
+  },
+  together: { both: (v, first) => 'Do it along with ' + first + ': ' + listMoves(v.moves) + '.' },
+  choose: { buttons: (v, first) => 'Open the menu to choose a game. Or ring the bell to call ' + first + '.' },
+  menu: { buttons: v => 'Choose one. ' + stampsText(v), mouse: v => 'Tap one. ' + stampsText(v) },
+
+  // the button that has the focus says the rest itself
+  sign: { aloud: v => ['What shall we play?', 'Choose one. ' + stampsText(v)] },
+  perched: { buttons: (v, first) => first + ' is sitting on your hand.' },
+  gift: { buttons: (v, first) => first + ' is sitting on your hand with the mouse.' },
+  back: { buttons: 'Hold out your hand, or toss the mouse again.' },
+  fetch: { buttons: 'Where will you toss the toy mouse?' },
+  toss: { buttons: 'Here it goes!' },
+  again: { buttons: 'Toss the mouse again?' },
+};
+
+// Returns [title, text, what a screen reader says]. seen: can the buttons be seen? click: is there a mouse?
+export function pageWords(title, text, step, { first, seen, click }) {
+  const w = PAGE_WORDS[step?.id] ?? {};
+  const say = x => (typeof x === 'function' ? x(step, first, w.title ?? title) : x);
+  title = w.title ?? title;
+  text = say(w.both ?? (seen ? w.buttons : w.mouse)) ?? text;
+  if (!seen && click) text = text.replace(/\bTap\b/g, 'Click').replace(/\btap\b/g, 'click');
+  const [a, b] = say(w.aloud) ?? [title, text];
+  return [title, text, a + (/[.!?]$/.test(a) ? ' ' : '. ') + b];
+}

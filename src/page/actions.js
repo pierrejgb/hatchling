@@ -1,0 +1,292 @@
+// What can be done on the page right now. Every action has a button; page/buttons.js draws them.
+
+import { FIRST_TREES, STARS, STARS_AGAIN } from '../settings.js';
+import { game, page } from '../state.js';
+import { rand, vec } from '../helpers.js';
+import { firstName } from '../owl/links.js';
+import { owl } from '../owl/state.js';
+import { hoppers } from '../world/grasshoppers.js';
+import { leaveSign } from '../world/buttons.js';
+import { hats } from '../world/hats.js';
+import { branchSizes } from '../world/branches.js';
+import { toy } from '../world/toy-mouse.js';
+import { BELL_AT, bellCall, menu, stamps } from '../menu/state.js';
+import { hands, MOUSE } from '../input/hands.js';
+import { sfx } from '../sound.js';
+import { rustle, trees } from '../world/trees.js';
+import { inMeadow, intoRoom, SPOTS } from '../world/night-window.js';
+import { SOLO } from '../menu/games.js';
+import { keepSign, signs, skipSign, sureSign } from '../menu/sign-tree.js';
+import { bell } from '../menu/bell.js';
+import { hatIsOut } from '../input/reach.js';
+import { pilot, pilotOff } from '../input/pilot.js';
+import { canSkip, stopText } from '../menu/menu.js';
+import { seek } from '../games/hide-and-seek.js';
+import { copycat } from '../games/copycat.js';
+import { hunt } from '../games/night-hunt.js';
+import { sendOwl } from '../games/night-hunt-phases.js';
+import { hidingTree, rustlingSpot, SPOT_NAMES, TREE_NAMES } from './words.js';
+import { addJob, feedGrasshopper, holdHand, MOVES_AT, pressSign, tossToyTo, wearHat } from './jobs.js';
+
+// Returns [{ key, label, run, off: not at this moment, more: a few words about it }]. Nothing at
+// all: the last buttons stay, switched off, until there is something new.
+export function possibleActions() {
+  const list = [];
+  const add = (key, label, run, off = false, more = '') => list.push({ key, label, run, off, more });
+  if (game.trial || game.paused) return list;
+  if (menu.open) menuActions(add);
+  else STAGE_ACTIONS[game.stage]?.(add);
+  return list;
+}
+
+const STAGE_ACTIONS = {
+  ready: eggActions,
+  warm: eggActions,
+  feed: feedActions,
+  perch: landingActions,
+  stars: starActions,
+  hide: seekActions,
+  copy: copyActions,
+  finale: add => {
+    if (hunt.phase) huntActions(add);
+    else if (game.grown) freeActions(add);
+  },
+};
+
+function addMenu(add) {
+  if (game.grown) {
+    add('menu', 'Menu', () => {
+      menu.asked = true;
+    });
+  }
+}
+
+function addHand(add, at, until) {
+  add('hand', 'Hold out your hand', () => holdHand(at, until), pilot.now?.id === 'hand');
+}
+
+function addBell(add, label, off = false) {
+  add('bell', label, () => addJob('bell', { at: () => BELL_AT, ready: () => bell.out > 0.95 }), off);
+}
+
+function menuActions(add) {
+  const first = firstName();
+  if (menu.page === 'sure') {
+    add('keep', 'Keep playing with ' + first, () => pressSign(keepSign));
+    add('sure', 'Start over with a new egg', () => {
+      pilotOff();
+      pressSign(sureSign);
+    });
+    return;
+  }
+  for (const b of signs) {
+    const { id, title, about, away } = b.game;
+    const stop = id === game.activity;
+    add(
+      'game-' + id,
+      !stop ? title : away ? 'Put away (' + title + ')' : 'Stop playing ' + title,
+      () => {
+        pilotOff();
+        pressSign(b);
+      },
+      false,
+      stop ? stopText(b.game, first) : about(first) + (stamps.has(id) ? ' You have this stamp.' : ''),
+    );
+  }
+  add('close', SOLO.includes(game.activity) ? 'Keep playing (close the menu)' : 'Close the menu', () => {
+    menu.asked = true;
+  });
+}
+
+function eggActions(add) {
+  if (game.stage === 'ready') {
+    add(
+      'begin',
+      'Begin',
+      () => addJob('begin', { at: () => vec(0, 0.3, 0.08), ready: () => game.stageTime > 1.05 }),
+      pilot.now?.id === 'begin',
+    );
+  } else {
+    add(
+      'warm',
+      'Warm the egg',
+      () => addJob('warm', { at: () => vec(0, 0.05, 0), hold: () => game.stage !== 'warm' }),
+      pilot.now?.id === 'warm',
+    );
+  }
+  if (canSkip()) {
+    add('skip', 'Played before? Skip ahead', () => {
+      pilotOff();
+      pressSign(skipSign);
+    });
+  }
+}
+
+function feedActions(add) {
+  add(
+    'feed',
+    'Feed a grasshopper',
+    () => feedGrasshopper(),
+    hoppers.filter(b => !b.eaten).length <= pilot.queue.length + (pilot.now ? 1 : 0),
+  );
+}
+
+function landingActions(add) {
+  if (!bellCall.rang) {
+    addBell(add, 'Ring the bell');
+  } else {
+    addHand(add, vec(0.12, 0.1, 0.08), () => game.stage !== 'perch');
+  }
+}
+
+function starActions(add) {
+  const full =
+    game.stars.length + pilot.queue.length + (pilot.now ? 1 : 0) >=
+    Math.min(3, (game.grown ? STARS_AGAIN : STARS) - game.caught);
+  [
+    ['left', -0.24],
+    ['middle', 0],
+    ['right', 0.24],
+  ].forEach(([where, x]) =>
+    add(
+      'star-' + where,
+      x ? 'Hang a star on the ' + where : 'Hang a star in the middle',
+      () => {
+        const p = vec(x + rand(-0.05, 0.05), rand(0.18, 0.34), 0.08);
+        addJob('star', { at: () => p, ready: () => game.stageTime > 1.05 && game.stars.length < 3 });
+      },
+      full,
+    ),
+  );
+  addMenu(add);
+}
+
+function seekActions(add) {
+  if (seek.phase === 'found') {
+    const n = seek.round;
+    addHand(add, vec(0.05, 0.1, 0.08), () => game.stage !== 'hide' || seek.round !== n || seek.phase !== 'found');
+  } else {
+    const busy = seek.phase !== 'seek' || pilot.now?.id === 'tree';
+    [3, 0, 2, 1, 4]
+      .filter(i => game.grown || i < FIRST_TREES)
+      .forEach(i => add('tree-' + i, 'Look in the tree ' + TREE_NAMES[i], () => lookInTree(i), busy));
+  }
+  addMenu(add);
+}
+
+function lookInTree(i) {
+  if (i !== hidingTree()) {
+    page.asked = 'hide' + seek.round;
+    rustle(trees[i]);
+    return;
+  }
+  page.asked = '';
+  addJob('tree', {
+    at: () => trees[i].at.clone().add(vec(0, 0.13 * trees[0].k, 0)),
+    ready: () => seek.phase === 'seek' && seek.t > 1.05,
+  });
+}
+
+function copyActions(add) {
+  if (copycat.phase === 'perch') {
+    addHand(add, vec(0.05, 0.1, 0.08), () => game.stage !== 'copy');
+  } else {
+    [
+      ['left', 'Tilt left'],
+      ['right', 'Tilt right'],
+      ['up', 'Look up'],
+    ].forEach(([m, label]) =>
+      add(
+        'move-' + m,
+        label,
+        () => {
+          copycat.flip ??= false;
+          addJob('move', {
+            at: () => MOVES_AT[m],
+            hold: 0.35,
+            ready: () => ['intro', 'turn', 'together'].includes(copycat.phase),
+          });
+        },
+        !['intro', 'turn', 'together'].includes(copycat.phase),
+      ),
+    );
+  }
+  addMenu(add);
+}
+
+function huntActions(add) {
+  const wait = hunt.phase !== 'listen' || hunt.t < 0.6;
+  [3, 0, 2, 1, 4].forEach(i =>
+    add('spot-' + i, 'Send ' + firstName() + ' ' + SPOT_NAMES[i].replace(',', ''), () => sendToSpot(i), wait),
+  );
+  add('leave', 'All done: stop the hunt', () => pressSign(leaveSign), !['listen', 'back', 'eat'].includes(hunt.phase));
+  addMenu(add);
+}
+
+function sendToSpot(i) {
+  if (i === rustlingSpot()) {
+    page.asked = '';
+    sendOwl();
+    return;
+  }
+  page.asked = 'hunt' + hunt.round;
+  hunt.miss = 2.6;
+  hunt.clue = Math.min(hunt.clue, 0.5);
+  sfx.rustle(intoRoom(inMeadow(SPOTS[i])), 0.1);
+}
+
+function freeActions(add) {
+  const first = firstName();
+  const M = hands[MOUSE];
+  const away = ['air', 'down'].includes(toy.mode);
+  if (game.activity === 'dress') hatActions(add);
+  if (game.activity === 'fetch') tossActions(add);
+  if (game.buddy === M) {
+    add('home', 'Send ' + first + ' back to the nest', () => pilotOff());
+  } else if (bellCall.t > 0 || (toy.mode === 'beak' && toy.due)) {
+    addHand(add, vec(0.27, 0.06, 0.08), () => !(game.buddy === M || bellCall.t > 0 || toy.mode === 'beak'));
+  } else {
+    addBell(add, 'Ring the bell to call ' + first, away);
+  }
+  add(
+    'pet',
+    'Pet ' + first,
+    () =>
+      addJob('pet', {
+        at: () => owl.pos.clone().add(vec(-0.02, 0.09 * owl.size, 0)),
+        hold: 2.2,
+        ready: () => owl.pos.length() < 0.1,
+      }),
+    away || pilot.now?.id === 'pet',
+  );
+  addMenu(add);
+}
+
+function hatActions(add) {
+  hats
+    .filter(x => x.got)
+    .forEach(x =>
+      add(
+        'hat-' + x.title,
+        (x.worn ? 'Take off the ' : 'Put on the ') + x.title,
+        wearHat.bind(null, x, !x.worn),
+        !hatIsOut(x) || !!x.by,
+        x.isNew ? 'New!' : '',
+      ),
+    );
+}
+
+function tossActions(add) {
+  const off =
+    !['home', 'beak'].includes(toy.mode) ||
+    (toy.mode === 'beak' && toy.coming) ||
+    branchSizes.fetch < 0.6 ||
+    pilot.now?.id === 'toss';
+  [
+    ['left', -0.36, 0.12],
+    ['straight ahead', 0, 0.26],
+    ['right', 0.36, 0.12],
+  ].forEach(([where, x, y]) =>
+    add('toss-' + where, 'Toss the mouse ' + (x ? 'to the ' : '') + where, () => tossToyTo(x, y), off),
+  );
+}

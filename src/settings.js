@@ -1,0 +1,138 @@
+// Settings that are safe to tweak.
+
+// How much there is to do the first time through
+export const HOPPERS = 3; // grasshoppers to feed
+export const STARS = 5;
+export const WARM_SECONDS = 5;
+export const PERCH_SECONDS = 4;
+// Hide and seek the first time
+export const HIDES = 3; // rounds (1 or more)
+export const FIRST_TREES = 3; // trees (1 to 5)
+export const FOUND_PERCH_SECONDS = 1.5; // time on the hand after each find
+export const HIDDEN_SECONDS = 6; // how long it only hoots before it peeks out
+export const HINT_SECONDS = 6; // wait before sparkles show the way
+// The same two games when they are chosen from the menu
+export const STARS_AGAIN = 8;
+export const HIDES_AGAIN = 5;
+export const CALL_SECONDS = 10; // how long the owl looks out for a hand after the bell
+export const HUNTS = 3; // catches in the night hunt (1 to 4)
+export const COPIES = 5; // rounds of Copycat: the last one has this many moves
+export const FETCHES = 2; // how many times the owl brings the toy mouse before it earns its graduation cap
+// Meters from the player to the nest
+export const REACH_NEAR = 0.44; // short or seated players
+export const REACH_FAR = 0.55; // tall standing players
+// How forgiving grasshopper grabbing and feeding are, in meters
+export const GRAB_FRESH = 0.16; // a squeeze that starts this close to one
+export const GRAB_HELD = 0.08; // a hand that was squeezed already
+export const GRAB_AIM = 0.07; // pointing at one from farther away
+export const FEED_RADIUS = 0.08;
+
+// Owl colors as [dark, main, light]. Each new egg gets the next one in a shuffled order. Add new ones at the end (16 at
+// most): the links to people's owls count lines, so moving or removing one gives some of those owls another color. The
+// same goes for the names below.
+export const OWL_COLORS = [
+  [0x35477a, 0x5f7bb5, 0x93aadf], // blue
+  [0x1f5a5c, 0x3f9a94, 0x86cfc4], // teal
+  [0x4a2f70, 0x8560b0, 0xb898dc], // purple
+  [0x7a2848, 0xc25878, 0xec9ab0], // rose
+  [0x5a3420, 0x9a6540, 0xcfa077], // brown
+  [0x3d4254, 0x7f889c, 0xbcc5d8], // silver
+];
+
+// Toy mouse colors as [body, ears and tail]. Every owl has its own.
+export const TOY_COLORS = [
+  [0xff5fa2, 0xffe066], // pink and yellow
+  [0x21b8c4, 0xff8a3d], // turquoise and orange
+  [0x9bd63a, 0x8a4fd0], // lime and purple
+  [0xff8126, 0x3b7de0], // orange and blue
+  [0x9a5be0, 0x6fe3b4], // purple and mint
+  [0xf0483e, 0xfff1da], // red and cream
+];
+
+// Meters from the player: how far the toy mouse goes
+export const TOSS_NEAR = 0.8; // a gentle drop
+export const TOSS_FAR = 2.2; // a strong throw
+
+// Every owl gets a first name (one word) and a last name. Add new ones at the end (up to 256 first names and 512 last
+// names).
+export const NAMES_A = [
+  'Biscuit',
+  'Pickle',
+  'Waffle',
+  'Juniper',
+  'Pebble',
+  'Mango',
+  'Clover',
+  'Noodle',
+  'Maple',
+  'Ziggy',
+  'Pumpkin',
+  'Dumpling',
+  'Tater',
+  'Olive',
+  'Crouton',
+  'Peanut',
+  'Mochi',
+  'Nugget',
+  'Sprout',
+  'Truffle',
+  'Button',
+  'Acorn',
+  'Pretzel',
+  'Figgy',
+  'Doodle',
+  'Gizmo',
+  'Bramble',
+  'Hazel',
+  'Sprinkles',
+  'Turnip',
+  'Bubbles',
+  'Churro',
+  'Marshmallow',
+  'Fern',
+  'Tofu',
+  'Professor',
+  'Captain',
+  'Kiwi',
+  'Snickerdoodle',
+  'Muffin',
+];
+
+export const NAMES_B = [
+  'McHoots',
+  'Comet',
+  'Moonbeam',
+  'Thunder',
+  'Whisper',
+  'Starling',
+  'Drizzle',
+  'Lantern',
+  'Tumble',
+  'Hootington',
+  'Featherbottom',
+  'Fluffington',
+  'Von Hoot',
+  'Owlsworth',
+  'Beaksley',
+  'Wingfield',
+  'Nightfeather',
+  'Puddlejump',
+  "O'Feathers",
+  'Snugglewing',
+  'Twigsworth',
+  'Hootenanny',
+  'Fuzzbottom',
+  'Starwhisker',
+  'McFluff',
+  'Talonbury',
+  'Thistledown',
+  'Wobbleton',
+  'Moonwhistle',
+  'Hoo',
+  'Swoopington',
+  'Nestlebrook',
+  'Bumbleton',
+  'Whooferton',
+  'Pinecone',
+  'the Magnificent',
+];

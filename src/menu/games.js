@@ -1,0 +1,177 @@
+// The games on the menu, and what their signs look like.
+
+// A small sign hangs from a twig beside the stump. Choosing it, or pressing B or Y, grows a branch on each side of the
+// owl with a sign for every activity, and a worm comes out from behind the one it suggests. Every activity earns a
+// stamp the first time. All the stamps together earn the crown.
+
+// drawn around the middle, about 70 across
+export const ICONS = {
+  dress: x => {
+    x.fillRect(-36, 14, 72, 10);
+    x.fillRect(-22, -32, 44, 48);
+    x.fillStyle = '#e8604c';
+    x.fillRect(-22, 2, 44, 10);
+  },
+  fetch: x => {
+    [
+      [-18, -13, 12, 12],
+      [4, -15, 12, 12],
+      [-2, 8, 32, 20],
+    ].forEach(([a, b, c, d]) => {
+      x.beginPath();
+      x.ellipse(a, b, c, d, 0, 0, 7);
+      x.fill();
+    });
+    x.lineWidth = 5;
+    x.lineCap = 'round';
+    x.beginPath();
+    x.moveTo(27, 10);
+    x.quadraticCurveTo(46, -6, 36, -24);
+    x.stroke();
+  },
+  hunt: x => {
+    x.beginPath();
+    x.arc(0, 0, 32, 0.347, 4.517);
+    x.arc(14, -12, 28, 3.907, 0.958, true);
+    x.fill();
+  },
+  hide: x => {
+    x.fillRect(-6, 8, 12, 28);
+    [
+      [0, -14, 22],
+      [-18, 3, 16],
+      [18, 3, 16],
+    ].forEach(([a, b, r]) => {
+      x.beginPath();
+      x.arc(a, b, r, 0, 7);
+      x.fill();
+    });
+  },
+  stars: x => {
+    x.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = (i * Math.PI) / 5;
+      const r = i % 2 ? 15 : 36;
+      x.lineTo(Math.sin(a) * r, -Math.cos(a) * r);
+    }
+    x.fill();
+  },
+
+  // two owls with their heads tipped the same way
+  copy: x =>
+    [
+      [-19, 6, -0.22],
+      [20, 2, -0.22],
+    ].forEach(([a, b, turn]) => {
+      const dots = (r, y) => {
+        x.beginPath();
+        [-7, 7].forEach(c => {
+          x.moveTo(c + r, y);
+          x.arc(c, y, r, 0, 7);
+        });
+        x.fill();
+      };
+      x.save();
+      x.translate(a, b);
+      x.rotate(turn);
+      x.beginPath();
+      x.arc(0, 0, 18, 0, 7);
+      x.fill();
+      x.beginPath();
+      [-1, 1].forEach(s => {
+        x.moveTo(s * 17, -4);
+        x.lineTo(s * 17, -27);
+        x.lineTo(s * 2, -16);
+      });
+      x.fill();
+      x.fillStyle = '#fff6ea';
+      dots(6.5, -3);
+      x.fillStyle = INK;
+      dots(3, -3);
+      x.fillStyle = '#f2a65a';
+      x.beginPath();
+      x.moveTo(-4, 4);
+      x.lineTo(4, 4);
+      x.lineTo(0, 11);
+      x.fill();
+      x.restore();
+    }),
+  egg: x => {
+    x.beginPath();
+    x.moveTo(0, -36);
+    x.bezierCurveTo(20, -36, 30, -4, 30, 10);
+    x.bezierCurveTo(30, 28, 16, 37, 0, 37);
+    x.bezierCurveTo(-16, 37, -30, 28, -30, 10);
+    x.bezierCurveTo(-30, -4, -20, -36, 0, -36);
+    x.fill();
+    x.fillStyle = '#58bfb2';
+    [
+      [-9, -12, 6],
+      [11, 2, 7],
+      [-12, 16, 5],
+    ].forEach(([a, b, r]) => {
+      x.beginPath();
+      x.arc(a, b, r, 0, 7);
+      x.fill();
+    });
+  },
+};
+
+// at: which side of the owl the sign is on, and how far down; away: for things that stay out until they are put away,
+// instead of a game to stop
+export const GAMES = [
+  {
+    id: 'dress',
+    at: [-1, 0],
+    title: 'Dress up',
+    color: 0xf9cfae,
+    about: n => 'Try hats and a scarf on ' + n + '.',
+    away: n => 'The hats go away. ' + n + ' keeps what it has on.',
+  },
+  {
+    id: 'fetch',
+    at: [-1, 1],
+    title: 'Fetch',
+    color: 0xbfe5d0,
+    about: n => 'Toss a toy mouse, and ' + n + ' brings it back.',
+    away: () => 'The toy mouse goes away for now.',
+  },
+  {
+    id: 'hunt',
+    at: [1, 0],
+    title: 'Night hunt',
+    color: 0xccd4f8,
+    about: n => 'Send ' + n + ' out into a moonlit meadow.',
+  },
+  {
+    id: 'hide',
+    at: [1, 1],
+    title: 'Hide and seek',
+    color: 0xd3e6a8,
+    about: n => n + ' hides in the trees around you. Can you find it?',
+  },
+  {
+    id: 'stars',
+    at: [1, 2],
+    title: 'Stars',
+    color: 0xfde08d,
+    about: n => 'Hang stars in your room for ' + n + ' to catch.',
+  },
+  {
+    id: 'copy',
+    at: [-1, 2],
+    title: 'Copycat',
+    color: 0xf7c9d4,
+    about: n => 'Copy what ' + n + ' does. Can you remember all the moves?',
+  },
+  { id: 'egg', title: 'New egg', color: 0xf1e2d0, about: () => 'Start over and hatch a new owl.' },
+];
+
+export const STAMPED = GAMES.filter(x => x.at);
+
+// games that put everything else away
+export const SOLO = ['hunt', 'hide', 'stars', 'copy'];
+
+export const gameOf = id => GAMES.find(x => x.id === id);
+
+export const INK = '#3a2418';

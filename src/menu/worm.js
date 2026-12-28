@@ -1,0 +1,143 @@
+// The worm that suggests a game.
+
+import * as THREE from 'three';
+import { game } from '../state.js';
+import { clamp, vec } from '../helpers.js';
+import { fuse, mat, mesh, sheet, smallBall } from '../shapes.js';
+import { scratch } from '../world/sparks.js';
+import { menu } from './state.js';
+import { SOLO } from './games.js';
+import { menuSign, signs } from './sign-tree.js';
+
+// The worm
+const worm = new THREE.Group();
+const wormHead = new THREE.Group();
+const WORM_RINGS = 9;
+const wormRings = new THREE.InstancedMesh(smallBall, mat(0xffffff), WORM_RINGS);
+export const wormBubble = sheet(0.096, 0.045, worm, [0, 0, 0], 512);
+// it lives behind the signs
+menuSign.g.add(worm);
+worm.add(wormRings, wormHead);
+wormRings.frustumCulled = false;
+
+{
+  const pink = mat(0xf3a48f);
+  const blush = mat(0xf07f7c);
+  const dark = mat(0x4a2f25);
+  const eye = mat(0xffffff);
+  const pupil = mat(0x1a1722);
+  const blue = mat(0x3f6fb5);
+  for (let i = 0; i < WORM_RINGS; i++) wormRings.setColorAt(i, new THREE.Color(i % 2 ? 0xf9c6b1 : 0xf3a48f));
+  mesh(smallBall, pink, wormHead, [0, 0, 0], [0.0142, 0.0136, 0.0134]);
+  [-1, 1].forEach(s => {
+    mesh(smallBall, eye, wormHead, [s * 0.0062, 0.003, 0.0109], [0.0046, 0.0052, 0.003]);
+    mesh(smallBall, pupil, wormHead, [s * 0.0059, 0.0027, 0.0134], [0.0024, 0.0029, 0.0012]);
+    mesh(smallBall, eye, wormHead, [s * 0.0059 + 0.0008, 0.0038, 0.0145], [0.0008, 0.0009, 0.0004]);
+    mesh(
+      new THREE.TorusGeometry(0.0066, 0.0009, 8, 24),
+      dark,
+      wormHead,
+      [s * 0.0067, 0.003, 0.0135],
+      [1, 1, 1],
+      [0, s * 0.2, 0],
+    );
+    mesh(smallBall, blush, wormHead, [s * 0.0092, -0.0042, 0.0098], [0.0026, 0.0017, 0.0016]);
+  });
+
+  // glasses above, a smile, and a bow tie
+  mesh(
+    new THREE.TorusGeometry(0.0038, 0.0006, 6, 14, Math.PI),
+    dark,
+    wormHead,
+    [0, -0.0035, 0.0132],
+    [1, 1, 1],
+    [0, 0, Math.PI],
+  );
+  [-1, 1].forEach(s =>
+    mesh(smallBall, blue, wormHead, [s * 0.0056, -0.0142, 0.0085], [0.0052, 0.0036, 0.0022], [0, 0, s * 0.45]),
+  );
+  mesh(smallBall, blue, wormHead, [0, -0.0142, 0.0095], [0.0023, 0.0023, 0.0021]);
+  fuse(wormHead);
+}
+
+const wormTurn = new THREE.Euler();
+const scratchTurn = new THREE.Quaternion();
+
+// The worm: peeks over the menu sign now and then, comes out beside the sign it suggests when the menu is open, and
+// looks at whatever the player points to. picked: the sign it suggests. asks: the menu asks about a new egg.
+export function animateWorm(picked, asks, dt) {
+  const goal = menu.open ? (picked ?? signs[0]) : menuSign;
+  if (worm.parent !== goal.g && menu.rise < 0.05) goal.g.add(worm);
+
+  // it goes in behind the old sign before it comes out at the next one
+  const there = worm.parent === goal.g;
+  const home = there ? goal : [...signs, menuSign].find(b => b.g === worm.parent);
+  const s = home.game?.at?.[0] ?? 0;
+  const peek = menuSign.lit > 0.2 ? 0.42 : game.clock % 7 < 2.4 && !SOLO.includes(game.activity) ? 0.3 : 0;
+  const up = !there || menu.u % 1 ? 0 : !menu.open ? peek : asks || home.out < 0.9 ? 0 : 1;
+  menu.rise += (up - menu.rise) * (1 - Math.exp((up > menu.rise ? -7 : -14) * dt));
+  worm.visible = menu.rise > 0.02;
+  if (!worm.visible) return;
+  const r = menu.rise;
+
+  // full: head and body get smaller together, or the body would hide the head on the way in; duck: how far it has gone
+  // down behind the menu sign
+  const full = clamp(r * 2.5, 0.5, 1);
+  const wave = t => Math.sin(game.clock * 2.2 + t * 2.4) * 0.0045 * t * r;
+
+  // out to the side and up, or up and forward, so its face ends in front of the twig
+  const curve = s
+    ? t =>
+        vec(
+          s * (-0.014 + 0.062 * r * Math.sin(t * 1.4)),
+          0.034 * r * (1 - Math.cos(t * 1.5)) + wave(t),
+          0.016 * t * t * r,
+        )
+    : t => vec(wave(t), -0.012 + (0.07 * r + 0.012) * t, 0.12 * t * t * r);
+  placeWorm(home, s, r);
+  drawWormBody(curve, s, full);
+  const look = menu.over && menu.over !== home ? menu.over : null;
+  wormHead.position.copy(curve(1)).add(vec(s * 0.004, 0.009, 0.002).multiplyScalar(full));
+  wormHead.scale.setScalar(full);
+  turnWormHead(look, s, dt);
+  const talk = menu.open && !asks && r > 0.8 ? 1 : 0;
+  menu.talk = (menu.talk ?? 0) + (talk - (menu.talk ?? 0)) * (1 - Math.exp(-10 * dt));
+  wormBubble.m.visible = menu.talk > 0.03;
+  wormBubble.m.scale.setScalar(Math.max(0.001, menu.talk));
+  wormBubble.m.position.copy(wormHead.position).add(vec(s * 0.012, 0.016 + 0.0225 * menu.talk, 0.004));
+}
+
+// duck: how far it has gone down behind the menu sign
+function placeWorm(home, s, r) {
+  const duck = s ? 0 : 0.018 * (1 - clamp((r - 0.05) / 0.17, 0, 1));
+  worm.position.set((s * home.w) / 2, s ? 0 : home.h / 2 - duck, -0.012);
+}
+
+function drawWormBody(curve, s, full) {
+  for (let i = 0; i < WORM_RINGS; i++) {
+    const p = curve(i / (WORM_RINGS - 1));
+    scratch.position.copy(p);
+    scratch.rotation.set(0, 0, 0);
+    scratch.scale
+      .set(0.0105, 0.0095, 0.0105)
+      .multiplyScalar(clamp(((s ? s * p.x : p.y) + 0.006) / 0.006, 0.001, 1) * full);
+    scratch.updateMatrix();
+    wormRings.setMatrixAt(i, scratch.matrix);
+  }
+  wormRings.instanceMatrix.needsUpdate = true;
+}
+
+// it looks at what the player points at
+function turnWormHead(look, s, dt) {
+  if (look && menu.open) {
+    const at = worm.worldToLocal(look.g.getWorldPosition(vec())).sub(wormHead.position);
+    wormTurn.set(
+      clamp(-Math.atan2(at.y, 0.1) * 0.55, -0.4, 0.62),
+      clamp(Math.atan2(at.x, 0.09), -0.95, 0.95),
+      Math.sin(game.clock * 2.2) * 0.08,
+    );
+  } else {
+    wormTurn.set(menu.open ? 0 : -0.2, menu.over ? -s * 0.7 : 0, Math.sin(game.clock * 2.2) * 0.12);
+  }
+  wormHead.quaternion.slerp(scratchTurn.setFromEuler(wormTurn), 1 - Math.exp(-9 * dt));
+}

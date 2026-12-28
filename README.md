@@ -36,7 +36,7 @@ npm install
 npm run build
 ```
 
-The game is in `main.js`. The build bundles it into `index.html`, which GitHub Pages serves. Don't edit `index.html` by hand, and commit both files after a change. To try your own copy in a headset, serve it over HTTPS, which WebXR requires.
+The game starts in `main.js`, and its parts are in `src`. The build bundles them into `index.html`, which GitHub Pages serves. Don't edit `index.html` by hand, and commit it together with your changes. To try your own copy in a headset, serve it over HTTPS, which WebXR requires.
 
 ## Credits
 
