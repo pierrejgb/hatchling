@@ -74,12 +74,51 @@ const mesh = (g, m, parent, p = [0, 0, 0], s = [1, 1, 1], r = [0, 0, 0]) => {
 };
 const ball = new THREE.SphereGeometry(1, 28, 20), ballSmall = new THREE.SphereGeometry(1, 18, 13), ballTiny = new THREE.SphereGeometry(1, 11, 8), cone = new THREE.ConeGeometry(1, 1, 14);
 
+/* ---------- Wood and leaves: painted patterns, drawn here when the game starts ---------- */
+let dice = 11; const roll = (a, b) => { dice = dice * 16807 % 2147483647; return a + (b - a) * dice / 2147483647; }; // its own dice, so the wood and the leaves are the same every time
+// A square picture that repeats without a seam. draw(x, round): whatever is drawn inside round() and sticks out on one side comes back in on the other.
+function tile(draw, size = 512) {
+  const c = document.createElement('canvas'), x = c.getContext('2d'), t = new THREE.CanvasTexture(c); c.width = c.height = size; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+  draw(x, f => { for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) { x.save(); x.translate(i * size, j * size); f(); x.restore(); } }); renderer.initTexture(t); return t; // on the graphics card right away, not when the trees first come up
+}
+function grain(streaks, around, up) { // bark: long thin streaks, two dark ones for every light one. White, because the wood itself has the color
+  const t = tile((x, round) => {
+    x.fillStyle = '#fff'; x.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < streaks; i++) {
+      const left = roll(0, 512), top = roll(0, 512), long = roll(70, 260), bend = roll(-14, 14), wide = roll(3, 8), line = Array.from({ length: 13 }, (_, k) => { const s = Math.sin(k / 12 * Math.PI); return [left + s * bend + Math.sin(k * 0.9 + i) * 3, top + long * k / 12, s * wide / 2]; });
+      x.fillStyle = i % 3 === 2 ? '#fffaf2' : '#cfc3bd'; round(() => { x.beginPath(); line.forEach(([a, b, w]) => x.lineTo(a - w, b)); [...line].reverse().forEach(([a, b, w]) => x.lineTo(a + w, b)); x.fill(); });
+    }
+  }); t.repeat.set(around, up); return t;
+}
+// A trunk with ridges, one meter tall: they wander, deepen and fade on the way up, the grooves are darker, and the foot spreads into roots.
+function ridged(top, foot, ridges, deep, rows, roots, colors) {
+  const p = [], tint = [], uv = [], around = ridges * 4, [dark, mid, light] = colors.map(c => new THREE.Color(c)), each = (a, b) => Array.from({ length: ridges }, () => roll(a, b)), amount = each(0.45, 1), lean = each(-0.4, 0.4), phase = each(0, 6);
+  const point = (i, j) => { // four points to a ridge: 0 is the groove, 2 the crest
+    const y = j / rows, k = Math.floor(i / 4) % ridges, part = i % 4, much = amount[k] * (0.62 + 0.38 * Math.sin(y * 11 + phase[k] * 3)), sway = (Math.sin(y * 9 + phase[k]) + 0.6 * Math.sin(y * 17 + phase[k] * 2)) * 0.2 / ridges;
+    const a = ((i + (part === 2 ? lean[k] : 0)) / around + sway) * Math.PI * 2, flare = roots * Math.max(0, 1 - y / 0.16) ** 2 * (0.35 + 0.325 * (Math.sin(a * 5 + 1) + 1)), r = foot + (top - foot) * y + flare + (part === 0 ? -deep * much : part === 2 ? deep * 0.25 : 0);
+    return [[Math.sin(a) * r, y - 0.5, Math.cos(a) * r], part === 0 ? mid.clone().lerp(dark, much) : part === 2 ? mid.clone().lerp(light, much * 0.8) : mid, y];
+  };
+  const add = ([at, c, y], u) => { p.push(...at); tint.push(c.r, c.g, c.b); uv.push(u, y); };
+  for (let i = 0; i < around; i++) {
+    for (let j = 0; j < rows; j++) for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) add(point((i + a) % around, j + b), (i + a) / around);
+    for (const [at] of [point(i, rows), point((i + 1) % around, rows), [[0, 0.5, 0]]]) add([at, dark, 0], 0); // closed at the top
+  }
+  const g = new THREE.BufferGeometry(); Object.entries({ position: [p, 3], color: [tint, 3], uv: [uv, 2] }).forEach(([k, [list, n]]) => g.setAttribute(k, new THREE.Float32BufferAttribute(list, n))); g.computeVertexNormals(); return g;
+}
+
 /* ---------- Stump and nest ---------- */
 const stump = new THREE.Group(); root.add(stump);
-const trunk = mesh(new THREE.CylinderGeometry(0.15, 0.19, 1, 18), mat(0x6d4c3d), stump);
+const trunk = mesh(ridged(0.15, 0.188, 17, 0.0125, 14, 0.035, [0x46302a, 0x6d4c3d, 0x8a644e]), mat(0xffffff, { vertexColors: true, map: grain(90, 2, 1.7) }), stump); // the roots end just inside the circle that the owl flies around, see animateOwl
 const stumpTop = new THREE.Group(); stump.add(stumpTop);
-mesh(new THREE.CylinderGeometry(0.147, 0.147, 0.012, 24), mat(0xd6ad7b), stumpTop, [0, -0.052, 0]);
-mesh(new THREE.TorusGeometry(0.1, 0.003, 6, 30), mat(0xa77c52), stumpTop, [0, -0.045, 0], [1, 1, 1], [Math.PI / 2, 0, 0]);
+mesh(new THREE.CylinderGeometry(0.147, 0.147, 0.012, 48), mat(0xd6ad7b), stumpTop, [0, -0.052, 0]);
+mesh(new THREE.CircleGeometry(0.1465, 48), mat(0xffffff, { map: tile(x => { // growth rings, not quite round, and a few cracks
+  x.fillStyle = '#d6ad7b'; x.fillRect(0, 0, 512, 512); x.translate(256, 256); x.strokeStyle = '#b98a5b';
+  for (let r = 250, k = 0; r > 12; r -= roll(9, 17), k++) {
+    x.beginPath(); for (let i = 0; i < 90; i++) { const a = i / 45 * Math.PI, q = r * (1 + 0.018 * Math.sin(a * 3 + k * 0.35) + 0.01 * Math.sin(a * 7 + k * 0.2)); x.lineTo(Math.cos(a) * q, Math.sin(a) * q); } x.closePath();
+    x.fillStyle = ['#e0ba8a', '#d3a873', '#dbb381'][k % 3]; x.fill(); x.lineWidth = roll(2, 4.5); x.stroke();
+  }
+  x.fillStyle = '#a87a4e'; for (const a of [0.5, 1.9, 2.75, 4.1, 5.3]) { const end = 252 - roll(35, 90); x.beginPath(); [[-0.018, 252], [0, end], [0.018, 252]].forEach(([d, r]) => x.lineTo(Math.cos(a + d) * r, Math.sin(a + d) * r)); x.fill(); }
+}) }), stump, [0, -0.0455, 0], [1, 1, 1], [-Math.PI / 2, 0, 0]);
 {
   const n = 110, twigs = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.0035, 0.0025, 0.1, 5), mat(0xffffff), n);
   const d = new THREE.Object3D(), c = new THREE.Color();
@@ -561,15 +600,20 @@ function animateToy(dt) {
 
 /* ---------- Hide-and-seek trees ---------- */
 // The owl sits behind the low front leaves: up = its face peeks out, ducked = hidden.
-const leafA = mat(0x5f9e4f), leafB = mat(0x7dbb5c), bark = mat(0x7a553f);
-const trees = [0, 1, 2, 3, 4].map(() => { // three the first time, all five when it is played again
-  const g = new THREE.Group(), crown = new THREE.Group(); g.add(crown); g.visible = false; root.add(g);
-  [[-0.17, 0.08, 0, 0.12], [0.17, 0.08, 0, 0.12], [0, 0.14, -0.16, 0.15], [-0.11, 0.25, -0.08, 0.11], [0.11, 0.25, -0.08, 0.11], [0, 0.32, -0.1, 0.11], [0, -0.08, -0.02, 0.15]]
-    .forEach(([x, y, z, r]) => mesh(leaves, leafA, crown, [x, y, z], [r, r, r]));
-  [[-0.09, -0.01, 0.13, 0.095], [0.09, -0.01, 0.13, 0.095], [0, -0.03, 0.15, 0.1], [-0.17, -0.05, 0.07, 0.09], [0.17, -0.05, 0.07, 0.09]]
-    .forEach(([x, y, z, r]) => mesh(leaves, leafB, crown, [x, y, z], [r, r, r]));
-  fuse(crown);
-  const stem = mesh(new THREE.CylinderGeometry(0.03, 0.045, 1, 12), bark, g);
+const crownShape = mergeGeometries([[-0.17, 0.08, 0, 0.12], [0.17, 0.08, 0, 0.12], [0, 0.14, -0.16, 0.15], [-0.11, 0.25, -0.08, 0.11], [0.11, 0.25, -0.08, 0.11], [0, 0.32, -0.1, 0.11], [0, -0.08, -0.02, 0.15],
+  [-0.09, -0.01, 0.13, 0.095], [0.09, -0.01, 0.13, 0.095], [0, -0.03, 0.15, 0.1], [-0.17, -0.05, 0.07, 0.09], [0.17, -0.05, 0.07, 0.09]].map(([x, y, z, r], k) => { // the last five are the front, and lighter
+  const g = leaves.clone(), p = g.attributes.position, c = new THREE.Color(k > 6 ? 0x86c763 : 0x68ac57), du = roll(0, 1), dv = roll(0, 1);
+  for (let i = 0; i < p.count; i++) { const [a, b, front] = [p.getX(i), p.getY(i), p.getZ(i)], s = Math.acos(clamp(front, -1, 1)) * r / 0.34 / (Math.hypot(a, b) || 1); g.attributes.uv.setXY(i, du + a * s, dv + b * s); } // the pattern is wrapped around from the front, where the player is, so it is only squeezed together at the back
+  g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: p.count }, () => [c.r, c.g, c.b]).flat(), 3)); return g.scale(r, r, r).translate(x, y, z);
+}));
+const crownMat = mat(0xffffff, { vertexColors: true, map: tile((x, round) => { // rows of leaves that overlap, like the feathers on the owl's chest
+  const all = []; for (let row = 11; row >= 0; row--) for (let i = 0; i < 9; i++) all.push([(i + row % 2 / 2 + roll(-0.16, 0.16)) * 512 / 9, (row + roll(-0.15, 0.15)) * 512 / 12, roll(-0.28, 0.28), roll(35, 44), ['#e6eed8', '#f4f8e6', '#dbe6cd', '#ffffff'][Math.floor(roll(0, 4))]]);
+  x.fillStyle = '#c9d6bd'; x.fillRect(0, 0, 512, 512); x.lineWidth = 3; x.strokeStyle = '#bccbad';
+  for (const [a, b, turn, s, color] of all) round(() => { x.translate(a, b); x.rotate(turn); x.beginPath(); x.moveTo(0, -s); x.quadraticCurveTo(s * 0.95, 0, 0, s); x.quadraticCurveTo(-s * 0.95, 0, 0, -s); x.fillStyle = color; x.fill(); x.stroke(); });
+}) }), stemShape = ridged(0.03, 0.045, 7, 0.006, 12, 0.012, [0x53382d, 0x7a553f, 0x97705a]), stemMat = mat(0xffffff, { vertexColors: true, map: grain(60, 1, 1.5) });
+const trees = [0, 1, 2, 3, 4].map(i => { // three the first time, all five when it is played again
+  const g = new THREE.Group(), crown = new THREE.Group(); g.add(crown); g.visible = false; root.add(g); mesh(crownShape, crownMat, crown);
+  const stem = mesh(stemShape, stemMat, g, [0, 0, 0], [1, 1, 1], [0, i * 1.3, 0]); // turned, so that no two show the same side
   return { g, crown, stem, at: V(), dir: V(), size: 0, sizeTo: 0, shake: 0 };
 });
 function plantTrees() {
