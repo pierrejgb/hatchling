@@ -5,7 +5,7 @@ const js = r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 fs.writeFileSync('index.html', `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hatchling</title><meta name="claude:search" content="A short 3D game about hatching and raising an owl. Players warm an egg, feed the owlet grasshoppers, let it perch on a hand and hang stars for it to catch. Made for mixed reality headsets using WebXR, with a tap or mouse preview in ordinary browsers. A virtual pet game for VR and AR beginners.">
-<meta property="og:title" content="Hatchling"><meta property="og:description" content="Hatch and raise your own little owl in mixed reality."><meta property="og:image" content="https://pierrejgb.github.io/WebXR-testing/icons/tile.png"><meta name="theme-color" content="#27304f">
+<meta property="og:title" content="Hatchling"><meta property="og:description" content="Hatch and raise your own little owl in mixed reality."><meta property="og:image" content="https://pierrejgb.github.io/hatchling/icons/tile.png"><meta name="theme-color" content="#27304f">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" sizes="48x48" href="icons/icon-48.png"><link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#27304f;font-family:system-ui,sans-serif;color:#fff}

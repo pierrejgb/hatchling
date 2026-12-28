@@ -4,7 +4,7 @@
 
 Hatch and raise your own little owl in mixed reality. Hatchling is a short, cozy WebXR game for people who are new to headsets. It runs in the browser, with nothing to install.
 
-**[Play Hatchling](https://pierrejgb.github.io/WebXR-testing/)**
+**[Play Hatchling](https://pierrejgb.github.io/hatchling/)**
 
 ## How to play
 
