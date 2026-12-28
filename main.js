@@ -739,9 +739,9 @@ const ICONS = { // drawn around the middle, about 70 across
     x.beginPath(); [-1, 1].forEach(s => { x.moveTo(s * 17, -4); x.lineTo(s * 17, -27); x.lineTo(s * 2, -16); }); x.fill(); x.fillStyle = '#fff6ea'; dots(6.5, -3); x.fillStyle = INK; dots(3, -3); x.fillStyle = '#f2a65a'; x.beginPath(); x.moveTo(-4, 4); x.lineTo(4, 4); x.lineTo(0, 11); x.fill(); x.restore(); }),
   egg: x => { x.beginPath(); x.moveTo(0, -36); x.bezierCurveTo(20, -36, 30, -4, 30, 10); x.bezierCurveTo(30, 28, 16, 37, 0, 37); x.bezierCurveTo(-16, 37, -30, 28, -30, 10); x.bezierCurveTo(-30, -4, -20, -36, 0, -36); x.fill(); x.fillStyle = '#58bfb2'; [[-9, -12, 6], [11, 2, 7], [-12, 16, 5]].forEach(([a, b, r]) => { x.beginPath(); x.arc(a, b, r, 0, 7); x.fill(); }); },
 };
-const GAMES = [ // at: which side of the owl the sign is on, and how far down
-  { id: 'dress', at: [-1, 0], title: 'Dress up', color: 0xf9cfae, about: n => 'Try hats and a scarf on ' + n + '.' },
-  { id: 'fetch', at: [-1, 1], title: 'Fetch', color: 0xbfe5d0, about: n => 'Toss a toy mouse, and ' + n + ' brings it back.' },
+const GAMES = [ // at: which side of the owl the sign is on, and how far down; away: for things that stay out until they are put away, instead of a game to stop
+  { id: 'dress', at: [-1, 0], title: 'Dress up', color: 0xf9cfae, about: n => 'Try hats and a scarf on ' + n + '.', away: n => 'The hats go away. ' + n + ' keeps what it has on.' },
+  { id: 'fetch', at: [-1, 1], title: 'Fetch', color: 0xbfe5d0, about: n => 'Toss a toy mouse, and ' + n + ' brings it back.', away: () => 'The toy mouse goes away for now.' },
   { id: 'hunt', at: [1, 0], title: 'Night hunt', color: 0xccd4f8, about: n => 'Send ' + n + ' out into a moonlit meadow.' },
   { id: 'hide', at: [1, 1], title: 'Hide and seek', color: 0xd3e6a8, about: n => n + ' hides in the trees around you. Can you find it?' },
   { id: 'stars', at: [1, 2], title: 'Stars', color: 0xfde08d, about: n => 'Hang stars in your room for ' + n + ' to catch.' },
@@ -810,11 +810,11 @@ const label = (x, text, cx, cy, width, size) => { // up to two lines, as large a
   lines.forEach((l, i) => x.fillText(l, cx, cy + (i - (lines.length - 1) / 2) * size * 1.08, width));
 };
 function drawSign(b) {
-  const id = b.game?.id, playing = id && id === activity && SOLO.includes(id), stamped = STAMPED.includes(b.game), key = [b.title, playing, menu.inked.has(id), id === 'dress' && hats.some(y => y.isNew)].join(); if (key === b.key) return; b.key = key;
+  const id = b.game?.id, playing = id && id === activity, stamped = STAMPED.includes(b.game), key = [b.title, playing, menu.inked.has(id), id === 'dress' && hats.some(y => y.isNew)].join(); if (key === b.key) return; b.key = key;
   b.label.draw((x, w, h) => {
     x.fillStyle = x.strokeStyle = b === menuSign ? '#ffffff' : INK; x.textBaseline = 'middle';
     if (!b.game) { x.textAlign = 'center'; label(x, b.title, w / 2, h / 2 + 4, w - 50, b.title.length > 6 ? 94 : 150); return; }
-    x.save(); x.translate(82, h / 2); x.scale(1.5, 1.5); ICONS[id](x); x.restore(); x.textAlign = 'left'; label(x, playing ? 'Stop playing' : b.title, 162, h / 2 + 4, stamped ? 322 : 440, stamped ? 62 : 88);
+    x.save(); x.translate(82, h / 2); x.scale(1.5, 1.5); ICONS[id](x); x.restore(); x.textAlign = 'left'; label(x, !playing ? b.title : b.game.away ? 'Put away' : 'Stop playing', 162, h / 2 + 4, stamped ? 322 : 440, stamped ? 62 : 88);
     if (!stamped) return; const cx = w - 78, cy = h / 2;
     if (!menu.inked.has(id)) { x.globalAlpha = 0.4; x.lineWidth = 5; x.setLineDash([13, 12]); x.beginPath(); x.arc(cx, cy, 50, 0, 7); x.stroke(); }
     else { // a round ink stamp with an owl's footprint
@@ -826,6 +826,7 @@ function drawSign(b) {
 }
 const drawSigns = () => [...signs, sure, keep, menuSign, skip].forEach(drawSign);
 const nextUp = () => hats.some(x => x.isNew) && activity !== 'dress' ? gameOf('dress') : STAMPED.find(x => !stamps.has(x.id) && x.id !== activity) ?? null; // what the worm suggests
+const stopSays = (game, first) => game.away?.(first) ?? first + ' comes back to the nest.'; // what choosing the activity that is out right now does
 const canSkip = () => !grown && (state === 'ready' || state === 'warm'); // one rule for the painted sign and the button: until the egg hatches
 function openMenu() {
   if (toy.mode !== 'home') toyMode('home'); toy.by = null; toy.due = toy.coming = false; hats.forEach(x => { x.by = null; }); wow = 0; idle = call.t = 0;
@@ -857,14 +858,14 @@ function browse(dt, hs, touch) {
   if (over) menu.look.copy(root.worldToLocal(menuTree.localToWorld(menuTree.worldToLocal(over.g.getWorldPosition(V())).add(V(0, 0, 0.12))))); // a little in front of the sign, or the owl would have to turn its head too far
   if (away) say('This way!', 'Follow the sparkles back to the nest to choose.', 5);
   else if (sureNow) say('Start over?', 'This says goodbye to ' + first + ' and starts with a new egg.', 5);
-  else if (id && id === activity && SOLO.includes(id)) say('Stop playing?', first + ' comes back to the nest.', 5, 5, step);
+  else if (id && id === activity) say(over.game.away ? 'Put away?' : 'Stop playing?', stopSays(over.game, first), 5, 5, step);
   else if (id) say(over.title, over.game.about(first), 5, 5, step); else if (chosen) say('Close the menu?', 'Go back to ' + (SOLO.includes(activity) ? 'the game' : first) + '.', 5, 5, step);
   else say('What shall we play?', HOW(hs, touch).pick + ' ' + stampsSay(got), 5, 5, { id: 'menu', ...got });
   const fresh = [...stamps].find(x => !menu.inked.has(x)); // new stamps are pressed onto the signs one by one
   if (fresh && !sureNow && !away && menu.t > 0.7 && (menu.inkAt ?? 0) < clock) { menu.inked.add(fresh); menu.inkAt = clock + 0.45; const b = signs.find(x => x.game.id === fresh); drawSigns(); b.cap.position.z = -0.005; sfx.thump(); burst(root.worldToLocal(b.g.localToWorld(V(0.063, 0, 0.012))), 7, [0xe8604c, ...GOLD], 0.12); }
   if (sureNow && menu.t > 15 && !onPage()) turnTo('main'); if (!hit) return false;
   if (hit === sure) return true; if (hit === menuSign || hit === keep) closeMenu(); else if (hit.game.id === 'egg') { sfx.grow(); turnTo('sure'); }
-  else { const stop = hit.game.id === activity && SOLO.includes(activity); closeMenu(); if (stop) stopGame(); else play(hit.game.id); } return false;
+  else { const stop = hit.game.id === activity; closeMenu(); if (stop) stopGame(); else play(hit.game.id); } return false;
 }
 /* Starting and stopping activities. activity: what is out right now ('dress', 'fetch', 'hunt', 'hide', 'stars', 'copy'), or null */
 function play(id) { if (id === activity) return; stopGame(); if (hunt.phase) next = id; else begin(id); } // the night window has to close first
@@ -892,12 +893,13 @@ function animateMenu(dt) {
   [...signs, sure, keep].forEach(b => { const i = list.indexOf(b), on = menu.u === 1 && menu.open && i >= 0 && menu.t > i * 0.06; b.out = clamp(b.out + (on ? 6 : -9) * dt, 0, 1); b.g.visible = b.out > 0.02; b.g.scale.setScalar(Math.max(0.001, b.out * (1 + 0.12 * Math.sin(Math.PI * b.out)))); }); // they pop up one after the other
   const picked = menu.pick && !asks ? signs.find(b => b.game === menu.pick) : null; if (picked && !menu.over) picked.glow(0.16 + 0.14 * Math.sin(clock * 5));
   // The worm: peeks over the menu sign now and then, comes out beside the sign it suggests when the menu is open, and looks at whatever the player points to
-  const home = menu.open ? picked ?? signs[0] : menuSign, s = menu.open ? home.game.at[0] : 0, there = worm.parent === home.g; if (!there && menu.rise < 0.05) home.g.add(worm);
+  const goal = menu.open ? picked ?? signs[0] : menuSign; if (worm.parent !== goal.g && menu.rise < 0.05) goal.g.add(worm); const there = worm.parent === goal.g, home = there ? goal : [...signs, menuSign].find(b => b.g === worm.parent), s = home.game?.at?.[0] ?? 0; // it goes in behind the old sign before it comes out at the next one
   const peek = menuSign.lit > 0.2 ? 0.42 : clock % 7 < 2.4 && !SOLO.includes(activity) ? 0.3 : 0, up = !there || menu.u % 1 ? 0 : !menu.open ? peek : asks || home.out < 0.9 ? 0 : 1; menu.rise += (up - menu.rise) * (1 - Math.exp((up > menu.rise ? -7 : -14) * dt));
-  worm.visible = menu.rise > 0.02; if (!worm.visible || !there) return; const r = menu.rise, tall = 0.07 * r; worm.position.set(s * home.w / 2, s ? 0 : home.h / 2, -0.012);
+  worm.visible = menu.rise > 0.02; if (!worm.visible) return; const r = menu.rise, tall = 0.07 * r, full = clamp(r * 2.5, 0.5, 1), duck = s ? 0 : 0.018 * (1 - clamp((r - 0.05) / 0.17, 0, 1)); // full: head and body get smaller together, or the body would hide the head on the way in; duck: how far it has gone down behind the menu sign
+  worm.position.set(s * home.w / 2, s ? 0 : home.h / 2 - duck, -0.012);
   const wave = t => Math.sin(clock * 2.2 + t * 2.4) * 0.0045 * t * r, curve = s ? t => V(s * (-0.014 + 0.062 * r * Math.sin(t * 1.4)), 0.034 * r * (1 - Math.cos(t * 1.5)) + wave(t), 0.016 * t * t * r) : t => V(wave(t), -0.012 + (tall + 0.012) * t, 0.12 * t * t * r); // out to the side and up, or up and forward, so its face ends in front of the twig
-  for (let i = 0; i < LINKS; i++) { const p = curve(i / (LINKS - 1)); tmpO.position.copy(p); tmpO.rotation.set(0, 0, 0); tmpO.scale.set(0.0105, 0.0095, 0.0105).multiplyScalar(clamp(((s ? s * p.x : p.y) + 0.006) / 0.006, 0.001, 1)); tmpO.updateMatrix(); rings.setMatrixAt(i, tmpO.matrix); } rings.instanceMatrix.needsUpdate = true;
-  const look = menu.over && menu.over !== home ? menu.over : null; wormHead.position.copy(curve(1)).add(V(s * 0.004, 0.009, 0.002)); wormHead.scale.setScalar(clamp(r * 2.5, 0.001, 1));
+  for (let i = 0; i < LINKS; i++) { const p = curve(i / (LINKS - 1)); tmpO.position.copy(p); tmpO.rotation.set(0, 0, 0); tmpO.scale.set(0.0105, 0.0095, 0.0105).multiplyScalar(clamp(((s ? s * p.x : p.y) + 0.006) / 0.006, 0.001, 1) * full); tmpO.updateMatrix(); rings.setMatrixAt(i, tmpO.matrix); } rings.instanceMatrix.needsUpdate = true;
+  const look = menu.over && menu.over !== home ? menu.over : null; wormHead.position.copy(curve(1)).add(V(s * 0.004, 0.009, 0.002).multiplyScalar(full)); wormHead.scale.setScalar(full);
   if (look && menu.open) { const at = worm.worldToLocal(look.g.getWorldPosition(V())).sub(wormHead.position); wormTurn.set(clamp(-Math.atan2(at.y, 0.1) * 0.55, -0.4, 0.62), clamp(Math.atan2(at.x, 0.09), -0.95, 0.95), Math.sin(clock * 2.2) * 0.08); } else wormTurn.set(menu.open ? 0 : -0.2, menu.over ? -s * 0.7 : 0, Math.sin(clock * 2.2) * 0.12);
   wormHead.quaternion.slerp(poseQ.setFromEuler(wormTurn), 1 - Math.exp(-9 * dt));
   const talk = menu.open && !asks && r > 0.8 ? 1 : 0; menu.talk = (menu.talk ?? 0) + (talk - (menu.talk ?? 0)) * (1 - Math.exp(-10 * dt)); bubble.m.visible = menu.talk > 0.03; bubble.m.scale.setScalar(Math.max(0.001, menu.talk)); bubble.m.position.copy(wormHead.position).add(V(s * 0.012, 0.016 + 0.0225 * menu.talk, 0.004));
@@ -1804,9 +1806,10 @@ function fit() {
 }
 addEventListener('resize', fit); reset(); placeRoot(); fit();
 // Smoothness in the headset. Browsers that offer the controls are asked for 90 pictures a second at full sharpness, and the game steps down
-// if the headset can't keep up. Others, such as both versions of Wolvic, offer no such controls, so there the game draws a smaller picture instead.
+// if the headset can't keep up. Others, such as both versions of Wolvic, offer no such controls, so there the size of the picture is chosen beforehand (EASY_SIZE).
+// Those built on Chromium get the full size, and those built on Firefox a smaller one, to be sure it stays smooth.
 // Add ?fps to the page's address to see how it is doing while playing, and to get a smoothness test on the start page.
-const EASY_SIZE = 0.8; let easy = false; // easy: true in a headset browser without those controls
+const EASY_SIZE = /Firefox\//.test(navigator.userAgent) ? 0.8 : 1; let easy = false; // easy: true in a headset browser without those controls
 const PACES = [[90, 0], [90, 1], [72, 1]], pace = { at: 0, on: false, bad: 0, wait: 0, share: 0, rate: 0, gaps: [], busy: 0 }; // [pictures per second, how much the edges of the view may blur: 0 to 1]
 const sum = a => a.reduce((x, y) => x + y, 0);
 function screenRate(gaps) { // how often the screen refreshes. Not every browser says, but the shortest gaps between pictures show it.
@@ -1968,7 +1971,7 @@ function actions() {
   if (trial || paused) return list;
   if (menu.open) {
     if (menu.page === 'sure') { add('keep', 'Keep playing with ' + first, () => pressSign(keep)); add('sure', 'Start over with a new egg', () => { pilotOff(); pressSign(sure); }); return list; }
-    for (const b of signs) { const { id, title, about } = b.game, stop = id === activity && SOLO.includes(id); add('game-' + id, stop ? 'Stop playing ' + title : title, () => { pilotOff(); pressSign(b); }, false, stop ? first + ' comes back to the nest.' : about(first) + (stamps.has(id) ? ' You have this stamp.' : '')); }
+    for (const b of signs) { const { id, title, about, away } = b.game, stop = id === activity; add('game-' + id, !stop ? title : away ? 'Put away (' + title + ')' : 'Stop playing ' + title, () => { pilotOff(); pressSign(b); }, false, stop ? stopSays(b.game, first) : about(first) + (stamps.has(id) ? ' You have this stamp.' : '')); }
     add('close', SOLO.includes(activity) ? 'Keep playing (close the menu)' : 'Close the menu', () => { menu.asked = true; }); return list;
   }
   if (state === 'ready' || state === 'warm') {
