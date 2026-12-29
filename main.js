@@ -36,6 +36,7 @@ import './src/world/grasshoppers.js';
 import { animateSparks } from './src/world/sparks.js';
 import './src/world/buttons.js';
 import './src/world/hats.js';
+import './src/world/glasses-and-bows.js';
 import './src/world/branches.js';
 import './src/world/toy-mouse.js';
 

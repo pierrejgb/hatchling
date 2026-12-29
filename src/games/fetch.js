@@ -13,7 +13,7 @@ import { branchSizes } from '../world/branches.js';
 import { setToyMode, TAIL, toy, TOY_SCALE, toyShade } from '../world/toy-mouse.js';
 import { gapTo, gaze, grabGap, headPos } from '../input/hands.js';
 import { sfx } from '../sound.js';
-import { holdingSpot, isCarrying, wornReach } from '../input/reach.js';
+import { holdingSpot, isCarrying } from '../input/reach.js';
 import { inNest, noticePlayer } from '../owl/attention.js';
 import { addStamp } from '../menu/menu.js';
 
@@ -107,7 +107,7 @@ function reachForToy(hs) {
       h.down &&
       !h.flat &&
       gapTo(h, middle) < 0.2 &&
-      !hats.some(x => x.worn && grabGap(h, holdingSpot(x)) < wornReach(x));
+      !hats.some(x => x.worn && grabGap(h, holdingSpot(x)) < x.reach);
     if (
       near ||
       handed ||

@@ -191,6 +191,10 @@ export const lids = [];
 export const smiles = [];
 export const tufts = [];
 const EYE = 0.0152;
+
+// s: -1 the owl's right side, 1 its left
+export const eyePlace = s => ({ at: vec(s * 0.0205, 0.0205, 0.0388), turn: new THREE.Euler(-0.03, s * 0.22, 0) });
+
 // The parts of an eye stick through each other, and what you see is the line where they meet. Their rings of points
 // face forward and have many corners, so that line is a clean circle. The back is open: it is inside the head.
 const eyeBall = new THREE.SphereGeometry(1, 64, 18, 0, 2 * Math.PI, 0, 0.7 * Math.PI).rotateX(Math.PI / 2);
@@ -202,13 +206,13 @@ const eyeBall = new THREE.SphereGeometry(1, 64, 18, 0, 2 * Math.PI, 0, 0.7 * Mat
 
 // s: -1 the owl's right side, 1 its left
 function makeEye(s) {
+  const { at: middle, turn } = eyePlace(s);
   const at = (x, y, z) =>
     vec(x * EYE, y * EYE, z * EYE)
       .applyEuler(turn)
-      .add(vec(s * 0.0205, 0.0205, 0.0388))
+      .add(middle)
       .toArray();
-  const turn = new THREE.Euler(-0.03, s * 0.22, 0);
-  const r = [-0.03, s * 0.22, 0];
+  const r = [turn.x, turn.y, turn.z];
   const part = (m, p, sx, sz) => mesh(eyeBall, m, head, at(...p), [EYE * sx, EYE * sx, EYE * sz], r);
   part(apricot, [0, 0, -0.05], 1.07, 0.44);
   part(amber, [0, 0, 0], 1, 0.5);

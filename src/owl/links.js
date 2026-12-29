@@ -7,8 +7,9 @@ import { game } from '../state.js';
 // so the same address always brings back the same owl. Nothing is saved anywhere. The code leaves out vowels and
 // look-alikes such as 0 and O, so it can be written down.
 
-// hats that can be an owl's favorite. Add new ones at the end (8 at most).
-export const FAVORITES = ['party hat', 'top hat', 'flower crown', 'wizard hat', "chef's hat"];
+// Hats that can be an owl's favorite, by their number in the code. Add new ones at the end (8 at most). The party hat
+// is there twice, because the code K7RFX has always stood for an owl that likes it best.
+export const FAVORITES = ['party hat', 'top hat', 'flower crown', 'wizard hat', "chef's hat", 'party hat', 'sun hat'];
 const LETTERS = '23456789BCDFGHJKLMNPQRSTVWXZ';
 const ROOM = 2 ** 24;
 
@@ -64,7 +65,9 @@ export function newOwl() {
       colorDeck.push(colorDeck.shift());
   }
   const any = a => Math.floor(Math.random() * a.length);
-  Object.assign(thisOwl, { color: colorDeck.shift(), hat: any(FAVORITES), first: any(NAMES_A), last: any(NAMES_B) });
+  const choice = [...new Set(FAVORITES)];
+  const hat = FAVORITES.indexOf(choice[any(choice)]);
+  Object.assign(thisOwl, { color: colorDeck.shift(), hat, first: any(NAMES_A), last: any(NAMES_B) });
   thisOwl.code = encode(thisOwl);
   game.returning = false;
   const others = location.search

@@ -2,6 +2,7 @@
 
 import { game } from '../state.js';
 import { vec } from '../helpers.js';
+import { FAVORITES } from '../owl/links.js';
 import { toy } from '../world/toy-mouse.js';
 import { SIGN_AT } from '../menu/state.js';
 import { hasBareHands } from '../input/hands.js';
@@ -29,8 +30,8 @@ function sayCarry({ carried, first }) {
   caption(
     'Dress up',
     carried?.slot === 'neck'
-      ? 'Bring the scarf to ' + first + "'s neck."
-      : 'Put the ' + (carried?.title ?? 'hat') + ' on ' + first + "'s head.",
+      ? 'Bring the ' + carried.title + ' to ' + first + "'s neck."
+      : 'Put the ' + (carried?.title ?? 'hat') + ' on ' + first + (carried?.slot === 'face' ? '.' : "'s head."),
     5,
   );
 }
@@ -46,7 +47,7 @@ function sayWow({ first }) {
       game.tried.cheer,
       game.found
         ? first + ' likes it, but the ' + game.favorite.title + ' is still the favorite.'
-        : game.tried.slot === 'neck'
+        : !FAVORITES.includes(game.tried.title)
           ? 'Now, which hat is ' + first + "'s favorite?"
           : first + ' likes it, but it is not the favorite. Try another hat!',
       5,

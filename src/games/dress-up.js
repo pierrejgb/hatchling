@@ -10,7 +10,7 @@ import { branchSizes, gameBranches, growBranch } from '../world/branches.js';
 import { menu } from '../menu/state.js';
 import { gapTo, grabGap } from '../input/hands.js';
 import { sfx } from '../sound.js';
-import { hatIsOut, holdingSpot, isCarrying, wearingSpot, wornReach } from '../input/reach.js';
+import { hatIsOut, holdingSpot, isCarrying, wearingSpot } from '../input/reach.js';
 import { DANCE_SECONDS } from '../owl/motion.js';
 import { addStamp } from '../menu/menu.js';
 import { hunt } from './night-hunt.js';
@@ -65,7 +65,7 @@ export function dressUp(dt, hs) {
 
 function reachForHat(h, owlAt) {
   if (!h.pinch || h.done || isCarrying(h) || (h === game.buddy && game.sat)) return;
-  const reach = x => (h.flat ? (x.worn ? 0.022 : 0.045) : x.worn ? (h.down ? wornReach(x) : 0) : h.down ? 0.11 : 0.06);
+  const reach = x => (h.flat ? (x.worn ? 0.022 : 0.045) : x.worn ? (h.down ? x.reach : 0) : h.down ? 0.11 : 0.06);
   if (h.flat && !h.down) return;
   let x = hats
     .filter(x => !x.by && hatIsOut(x) && reach(x))

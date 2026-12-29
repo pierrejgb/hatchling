@@ -8,7 +8,7 @@ import { bead, fuse, limb, mat, mesh, softBall, tinyBead } from '../shapes.js';
 import { body, head } from '../owl/model.js';
 
 // Each one is modeled where the owl wears it: hats around the top of the head (between the ear tufts), the scarf around
-// the neck.
+// the neck. The bow tie, glasses, hair bow and sun hat are in glasses-and-bows.js.
 export const hats = [];
 export const coral = mat(0xe8604c);
 export const butter = mat(0xffd978);
@@ -27,9 +27,25 @@ const crownGold = mat(0xffc23d, { roughness: 0.3, emissive: 0x8a5200, emissiveIn
 // the grown owl's size, so nothing changes size when it is put on
 export const HAT_SCALE = 1.4;
 
-// slot: 'head' or 'neck'; home: its place on the branches; prize: what the sign says about a hat the owl has to earn;
-// cheer: said when it is put on
-function addHat(title, slot, spot, turn, home, make, { prize = null, cheer = 'Very fancy!' } = {}) {
+// slot: 'head', 'face' or 'neck', one thing at a time on each; home: its place on the branches; prize: what the sign
+// says about a hat the owl has to earn; cheer: said when it is put on; hold: where to take hold of it on the owl, from
+// its spot; reach: from how far; grip: where to take hold of it on its branch; plural: 'glasses', not 'a glasses'
+export function addHat(
+  title,
+  slot,
+  spot,
+  turn,
+  home,
+  make,
+  {
+    prize = null,
+    cheer = 'Very fancy!',
+    hold = [0, 0.016, 0],
+    reach = slot === 'head' ? 0.085 : 0.06,
+    grip = [0, 0.02, 0],
+    plural = false,
+  } = {},
+) {
   const g = new THREE.Group();
   make(g);
   fuse(g);
@@ -47,6 +63,10 @@ function addHat(title, slot, spot, turn, home, make, { prize = null, cheer = 'Ve
     away: true,
     prize,
     cheer,
+    hold: vec(...hold),
+    reach,
+    grip: vec(...grip),
+    plural,
     got: !prize,
     isNew: false,
   });
@@ -183,7 +203,7 @@ addHat(
       }
     });
   },
-  { cheer: 'So cozy!' },
+  { cheer: 'So cozy!', hold: [0.016, -0.0035, 0.045], grip: [0, 0, 0] }, // by its knot
 );
 
 // Hats the owl earns. They are never its favorite, because they aren't there from the start.
@@ -398,7 +418,7 @@ export function earnHat(title) {
   }
 }
 
-export const wearer = hat => (hat.slot === 'head' ? head : body);
+export const wearer = hat => (hat.slot === 'neck' ? body : head);
 
 export function putOn(hat) {
   hats.forEach(o => {

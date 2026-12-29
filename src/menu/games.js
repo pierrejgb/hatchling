@@ -125,8 +125,8 @@ export const GAMES = [
     at: [-1, 0],
     title: 'Dress up',
     color: 0xf9cfae,
-    about: n => 'Try hats and a scarf on ' + n + '.',
-    away: n => 'The hats go away. ' + n + ' keeps what it has on.',
+    about: n => 'Try hats, glasses and more on ' + n + '.',
+    away: n => 'The clothes go away. ' + n + ' keeps what it has on.',
   },
   {
     id: 'fetch',

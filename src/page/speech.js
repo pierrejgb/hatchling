@@ -52,7 +52,7 @@ export function showWords(title, text, aloud) {
 // the picture, for people who can't see it
 export function describePicture() {
   if (game.stage === 'ready' || game.stage === 'warm') return 'A spotted egg in a nest on a tree stump.';
-  const wearing = hats.filter(x => x.worn).map(x => 'a ' + x.title);
+  const wearing = hats.filter(x => x.worn).map(x => (x.plural ? '' : 'a ') + x.title);
   const who_ = game.grown ? game.owlName + ', a grown owl' : 'A young owl';
   const look =
     who_ +

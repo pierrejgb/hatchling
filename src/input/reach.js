@@ -1,7 +1,6 @@
 // What a hand holds, or is about to take.
 
 import * as THREE from 'three';
-import { vec } from '../helpers.js';
 import { owlPoint } from '../owl/state.js';
 import { hats, wearer } from '../world/hats.js';
 import { branchSizes } from '../world/branches.js';
@@ -31,10 +30,6 @@ export const aimsAtThing = h => {
 };
 
 export const wearingSpot = x => owlPoint(wearer(x), x.spot);
-export const wornReach = x => (x.slot === 'neck' ? 0.06 : 0.085);
-
-// where to take hold: a worn scarf by its knot
+// where to take hold
 export const holdingSpot = x =>
-  x.worn
-    ? owlPoint(wearer(x), x.slot === 'neck' ? vec(0.016, 0.084, 0.046) : x.spot.clone().add(vec(0, 0.016, 0)))
-    : x.g.position.clone().add(vec(0, x.slot === 'neck' ? 0 : 0.02, 0));
+  x.worn ? owlPoint(wearer(x), x.spot.clone().add(x.hold)) : x.g.position.clone().add(x.grip);
