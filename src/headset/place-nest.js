@@ -6,7 +6,7 @@ import { game } from '../state.js';
 import { clamp, vec, wrapAngle } from '../helpers.js';
 import { renderer, root } from '../scene.js';
 import { setStumpHeight } from '../world/nest.js';
-import { headDir, headWorld } from '../input/hands.js';
+import { headDir, headPos, headWorld } from '../input/hands.js';
 
 // put the nest within easy reach of this player, sitting or standing. Returns how far off it was.
 export function placeNest(ease = 1, yaw = null) {
@@ -32,6 +32,21 @@ export function placeNest(ease = 1, yaw = null) {
   root.rotation.y += wrapAngle(Math.atan2(-d.x, -d.z) - root.rotation.y) * ease;
   setStumpHeight(root.position.y);
   return off;
+}
+
+// Where the player stood when a game was built around them, as seen from the nest, and which way was straight ahead
+const stand = { at: vec(), way: 0 };
+
+export function markStand(way = 0) {
+  stand.at.copy(headPos);
+  stand.way = way;
+}
+
+// puts everything back around the player in the same way. yaw: where they face now
+export function placeStand(yaw) {
+  root.rotation.y = wrapAngle(stand.way - yaw);
+  const off = stand.at.clone().applyAxisAngle(vec(0, 1, 0), root.rotation.y);
+  root.position.set(headWorld.x - off.x, root.position.y, headWorld.z - off.z);
 }
 
 // On the start screen the nest stays put while the player looks around. It moves only when they have really moved or

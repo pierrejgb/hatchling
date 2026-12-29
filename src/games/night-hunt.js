@@ -10,7 +10,7 @@ import { leaveSign } from '../world/buttons.js';
 import { earnHat, hats } from '../world/hats.js';
 import { setToyMode, toy } from '../world/toy-mouse.js';
 import { menu } from '../menu/state.js';
-import { gapTo, gaze, hands, headPos } from '../input/hands.js';
+import { gapTo, gaze, hands, headPos, yawOf } from '../input/hands.js';
 import { inMeadow, intoRoom, nightWindow, SPOTS, WINDOW_RADIUS, windowView } from '../world/night-window.js';
 import { grassMark } from '../world/meadow.js';
 import { PREY } from '../world/prey.js';
@@ -19,6 +19,7 @@ import { stillOffered } from '../input/palm.js';
 import { buttonPushed } from '../input/press.js';
 import { enjoyPetting } from '../owl/attention.js';
 import { addStamp } from '../menu/menu.js';
+import { markStand } from '../headset/place-nest.js';
 import { HUNT_PHASES } from './night-hunt-phases.js';
 import { warmUpCut } from './night-scene.js';
 
@@ -89,6 +90,7 @@ function placeWindow() {
     if (way.length() < 0.25 || way.length() > 1.2) way.copy(gaze).setY(0);
     if (way.length() < 0.1) way.set(0, 0, -1);
     way.normalize();
+    markStand(yawOf(way));
     nightWindow.position
       .copy(headPos)
       .addScaledVector(way, game.handheld ? 1.7 : 1.35)

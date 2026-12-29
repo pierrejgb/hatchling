@@ -83,6 +83,7 @@ import { animateMenu } from './src/menu/animate.js';
 
 // The headset
 import { placeNest } from './src/headset/place-nest.js';
+import './src/headset/recenter.js';
 import { arriveAtNest, waitWhilePaused } from './src/headset/leaving.js';
 import { watchPace } from './src/headset/pace.js';
 import { drawTrial, watchTrial } from './src/headset/smoothness-test.js';

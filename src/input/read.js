@@ -24,11 +24,13 @@ import { controllers } from './controllers.js';
 import { flyPilot } from './pilot.js';
 import { finger, mouseAt, raycaster } from './mouse.js';
 import { angleOffView, readPalm } from './palm.js';
+import { followReset } from '../headset/recenter.js';
 
 export function readInput(dt) {
   root.updateMatrixWorld();
   const xr = renderer.xr.isPresenting;
   readHead(xr);
+  if (xr && followReset()) readHead(xr);
   controllers.forEach((slot, i) => {
     hands[i].active = false;
     if (xr && hands[i].src) readHand(hands[i], slot, dt);

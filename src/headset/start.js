@@ -5,6 +5,7 @@ import { BACKGROUND, fitPicture, renderer, scene, sharpen } from '../scene.js';
 import { hands, MOUSE, releaseAllButtons } from '../input/hands.js';
 import { startAudio } from '../sound.js';
 import { placeNest } from './place-nest.js';
+import { watchForReset } from './recenter.js';
 import { bringGameAlong, gameUnderway, pauseGame, resumeGame } from './leaving.js';
 import { EASY_SIZE, pace, readout, setPace } from './pace.js';
 import { endTrial, startTrial } from './smoothness-test.js';
@@ -71,6 +72,7 @@ const enterHeadset = async test => {
     await renderer.xr.setSession(s);
     if (over) throw new Error('It closed right away.');
     started = true;
+    watchForReset();
     game.handheld = phone;
     game.easyHeadset = slow;
     if (game.headsetMode === 'immersive-ar') scene.background = null;

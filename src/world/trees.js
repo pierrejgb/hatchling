@@ -10,6 +10,7 @@ import { mat, mesh, softBall } from '../shapes.js';
 import { grain, ridged, roll, tile } from './textures.js';
 import { headPos } from '../input/hands.js';
 import { sfx } from '../sound.js';
+import { markStand } from '../headset/place-nest.js';
 
 // The owl sits behind the low front leaves: up = its face peeks out, ducked = hidden.
 const crownShape = mergeGeometries(
@@ -103,6 +104,7 @@ export const trees = [0, 1, 2, 3, 4].map(i => {
 
 export function plantTrees() {
   const xr = renderer.xr.isPresenting;
+  markStand();
   const side = pick([-1, 1]);
   const k = xr ? 1 : 0.6;
 
