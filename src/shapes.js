@@ -42,7 +42,8 @@ export const cone = new THREE.ConeGeometry(1, 1, 14);
 // joins a group's own meshes into as few as possible, so the headset has fewer things to draw
 export function fuse(group) {
   const parts = group.children.filter(o => o.isMesh);
-  const plain = m => m.isMeshLambertMaterial && !m.vertexColors && !m.userData.changes && !m.emissive.getHex();
+  const plain = m =>
+    m.isMeshLambertMaterial && !m.vertexColors && !m.userData.changes && !m.transparent && !m.emissive.getHex();
 
   // matte colors are painted onto the shape itself, so different colors can share one mesh
   const kind = o => (plain(o.material) ? painted : o.material);

@@ -11,15 +11,7 @@ import { earnHat, hats } from '../world/hats.js';
 import { setToyMode, toy } from '../world/toy-mouse.js';
 import { menu } from '../menu/state.js';
 import { gapTo, gaze, hands, headPos } from '../input/hands.js';
-import {
-  cutByWindow,
-  inMeadow,
-  intoRoom,
-  nightWindow,
-  SPOTS,
-  WINDOW_RADIUS,
-  windowView,
-} from '../world/night-window.js';
+import { inMeadow, intoRoom, nightWindow, SPOTS, WINDOW_RADIUS, windowView } from '../world/night-window.js';
 import { grassMark } from '../world/meadow.js';
 import { PREY } from '../world/prey.js';
 import { hangPanel, NEST_SIGN } from '../panel.js';
@@ -28,6 +20,7 @@ import { buttonPushed } from '../input/press.js';
 import { enjoyPetting } from '../owl/attention.js';
 import { addStamp } from '../menu/menu.js';
 import { HUNT_PHASES } from './night-hunt-phases.js';
+import { warmUpCut } from './night-scene.js';
 
 export const hunt = {
   // null (no hunt), open, listen (something rustles), fly, catch, back (to the player's hand), eat, dawn, close
@@ -85,7 +78,7 @@ export function startHunt() {
   leaveSign.wait = 1.2;
   leaveSign.going = 0;
   leaveSign.ahead.clear();
-  cutByWindow(true);
+  warmUpCut();
   setHuntPhase('open');
 }
 

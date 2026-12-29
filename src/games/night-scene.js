@@ -6,7 +6,7 @@ import { game } from '../state.js';
 import { clamp, smooth, vec } from '../helpers.js';
 import { camera, renderer, scene, skyLight, sunLight } from '../scene.js';
 import { beakGrip, head, owlModel } from '../owl/model.js';
-import { mouthAt } from '../owl/state.js';
+import { mouthAt, owl } from '../owl/state.js';
 import { scratch } from '../world/sparks.js';
 import { leaveSign } from '../world/buttons.js';
 import { branchSizes } from '../world/branches.js';
@@ -32,6 +32,12 @@ const MOONLIGHT = [new THREE.Color(0xa9bbf5), new THREE.Color(0xb9ccff)];
 // gets the graphics card ready while the owl does its victory loop, so opening the window doesn't make the picture
 // stutter
 export function warmUpGraphics() {
+  warmUpCut();
+  drawSigns();
+}
+
+// and again at the start of a hunt, for what the owl has put on since then
+export function warmUpCut() {
   cutByWindow(true);
   try {
     renderer.compileAsync(scene, camera).catch(() => {});
@@ -39,7 +45,6 @@ export function warmUpGraphics() {
     /* it gets ready later instead */
   }
   cutByWindow(false);
-  drawSigns();
 }
 
 // ends the hunt early. It hangs at the window while there is something to leave
@@ -67,11 +72,20 @@ export function animateNight(dt) {
     return;
   }
   openWindow();
+  cutByWindow(owlBeyond());
   windowView.time.value = game.clock % 1000;
   windowView.rustle.value.z *= Math.exp(-3.2 * dt);
   if (phase === 'dawn') windowView.dawn.value = smooth(hunt.t, 0.2, 4);
   showPrey(dt);
   moveFireflies(dt);
+}
+
+// Is the owl on its way through the window, or behind it? Not on its perch, where its tail reaches behind the window
+// but beside the opening
+function owlBeyond() {
+  if (!['fly', 'catch', 'back'].includes(hunt.phase)) return false;
+  const p = owl.pos.clone().applyMatrix4(toWindowSpace);
+  return p.z < 0.15 && (p.z < -0.3 || Math.hypot(p.x, p.y) < WINDOW_RADIUS * 0.85);
 }
 
 // k: 0 day, 1 night

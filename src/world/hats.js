@@ -29,7 +29,8 @@ export const HAT_SCALE = 1.4;
 
 // slot: 'head', 'face' or 'neck', one thing at a time on each; home: its place on the branches; prize: what the sign
 // says about a hat the owl has to earn; cheer: said when it is put on; hold: where to take hold of it on the owl, from
-// its spot; reach: from how far; grip: where to take hold of it on its branch; plural: 'glasses', not 'a glasses'
+// its spot; reach: from how far; grip: where to take hold of it on its branch; plural: 'glasses', not 'a glasses';
+// nod: how far the owl can lower its head with it on
 export function addHat(
   title,
   slot,
@@ -44,6 +45,7 @@ export function addHat(
     reach = slot === 'head' ? 0.085 : 0.06,
     grip = [0, 0.02, 0],
     plural = false,
+    nod = 0.4,
   } = {},
 ) {
   const g = new THREE.Group();
@@ -67,6 +69,7 @@ export function addHat(
     reach,
     grip: vec(...grip),
     plural,
+    nod,
     got: !prize,
     isNew: false,
   });

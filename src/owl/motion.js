@@ -145,11 +145,12 @@ function moveHead(dt) {
     .applyAxisAngle(vec(0, 1, 0), -owl.yaw);
   const side = Math.atan2(aim.x, aim.z);
   owl.watching = Math.abs(side) < (owl.watching ? 1.35 : 1.05);
+  const lowest = Math.min(0.4, ...hats.filter(x => x.worn).map(x => x.nod)); // so the beak stays out of a bow tie
   const hy = owl.watching ? clamp(side, -1.05, 1.05) : 0;
   const hp = owl.mime.up
     ? -1.05
     : owl.watching
-      ? clamp(-Math.atan2(aim.y, Math.hypot(aim.x, aim.z)), owl.mime.on ? -0.22 : -0.5, 0.4)
+      ? clamp(-Math.atan2(aim.y, Math.hypot(aim.x, aim.z)), owl.mime.on ? -0.22 : -0.5, lowest)
       : 0;
   const hk = 1 - Math.exp((owl.mime.on ? -11 : -6) * dt);
   if (owl.mime.spin) {

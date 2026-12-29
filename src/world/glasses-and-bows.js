@@ -1,6 +1,7 @@
 // More to wear: a bow tie, three pairs of glasses, a hair bow and a sun hat.
 
 import * as THREE from 'three';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { smooth, vec } from '../helpers.js';
 import { bead, mat, mesh, softBall, tinyBead } from '../shapes.js';
 import { eyePlace } from '../owl/model.js';
@@ -10,10 +11,12 @@ const royal = mat(0x3f5cc0);
 const royalDark = mat(0x2b4193);
 const brown = mat(0x7a3f24);
 const pink = mat(0xe8558a);
+const pinkGlass = mat(0xff5f9a, { transparent: true, opacity: 0.27, depthWrite: false });
 const rose = mat(0xd8658c);
 const frameBlack = mat(0x33323f);
 const darkGlass = mat(0x15141f);
 const shine = mat(0xaab4cc);
+const silver = mat(0xd5dae6);
 const straw = mat(0xf0d08c);
 const strawDark = mat(0xdcb469);
 
@@ -37,12 +40,13 @@ function bowLoop(long, tall, thick) {
   return { g, at: (x, y) => [x * long, y * heightAt(x), depthAt(x) * (1 - (2 * x - 1) ** 4 - y ** 4) ** 0.25] };
 }
 
-// The bow tie, on a band around the neck. It is held by its knot.
+// The bow tie, right under the chin on a band around the neck. It is held by its knot and faces up a little.
+const TIE_TILT = 0.28;
 addHat(
   'bow tie',
   'neck',
-  [0, 0.079, 0.044],
-  [-0.12, 0, 0],
+  [0, 0.0925, 0.0475],
+  [-TIE_TILT, 0, 0],
   [-0.385, 0.19, 0.03],
   g => {
     const { g: loop, at } = bowLoop(0.0235, 0.0112, 0.0052);
@@ -64,12 +68,14 @@ addHat(
       new THREE.TorusGeometry(1, 0.075, 6, 32),
       royalDark,
       g,
-      [0, 0.006, -0.0398],
-      [0.0368, 0.0372, 0.036],
-      [Math.PI / 2 + 0.12, 0, 0],
+      vec(0, -0.0015, -0.042)
+        .applyEuler(new THREE.Euler(TIE_TILT, 0, 0))
+        .toArray(),
+      [0.0335, 0.0375, 0.036],
+      [Math.PI / 2 + TIE_TILT, 0, 0],
     );
   },
-  { cheer: 'Very dapper!', hold: [0, 0, 0], grip: [0, 0, 0] },
+  { cheer: 'Very dapper!', hold: [0, 0, 0], grip: [0, 0, 0], nod: 0.08 },
 );
 
 // Glasses. The middle is between the eyes. Every rim lies in front of its own eye and is turned the same way.
@@ -84,22 +90,52 @@ function beforeEye(s, x, y, out) {
     .sub(GLASSES_AT);
 }
 
-// outline: the shape of one rim, as places around the eye. hinge: which height the arms start at
-function addFrame(g, m, outline, { thick, out, hinge, bridge }) {
-  const outer = Math.max(...outline.map(([x]) => x));
+// The arms and the bridge. hinge: where the arms start, bridge: where the bridge does, both around the eye
+function addArms(g, m, { thick, out, hinge, bridge }) {
   [1, -1].forEach(s => {
-    const rim = outline.map(([x, y]) => beforeEye(s, x, y, out));
-    mesh(tube(rim, thick, true, 48), m, g);
-
     // the arm goes around the side of the head and ends in the feathers
     const arm = [vec(s * 0.0495, 0.0268, 0.022), vec(s * 0.0533, 0.0262, 0.005), vec(s * 0.0495, 0.0235, -0.006)].map(
       p => p.sub(GLASSES_AT),
     );
-    mesh(tube([beforeEye(s, outer, hinge, out), ...arm], thick * 0.85, false, 12), m, g);
+    mesh(tube([beforeEye(s, ...hinge, out), ...arm], thick * 0.85, false, 12), m, g);
   });
-  const side = beforeEye(1, -bridge, 0.0045, out);
+  const side = beforeEye(1, ...bridge, out);
   const middle = vec(0, side.y + 0.0022, side.z + 0.0012);
   mesh(tube([side, middle, vec(-side.x, side.y, side.z)], thick, false, 10), m, g);
+}
+
+// a flat shape in front of an eye
+function lie(g, m, s, shape, out) {
+  const { turn } = eyePlace(s);
+  mesh(shape, m, g, beforeEye(s, 0, 0, out).toArray(), [1, 1, 1], [turn.x, turn.y, turn.z]);
+}
+
+const flatShape = (points, s) => new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(s * x, y)));
+
+// A thick frame with soft edges, between two outlines around the eye, and the glass in it
+function addRims(g, m, glass, outer, inner, out) {
+  const soft = 0.0009;
+  [1, -1].forEach(s => {
+    const shape = flatShape(outer, s);
+    shape.holes.push(flatShape(inner, s));
+    const rim = new THREE.ExtrudeGeometry(shape, {
+      depth: 0.0018,
+      bevelThickness: soft,
+      bevelSize: soft,
+      bevelOffset: -soft,
+      bevelSegments: 2,
+    });
+    rim.deleteAttribute('normal');
+    rim.deleteAttribute('uv');
+    const smoothRim = mergeVertices(rim, 1e-6);
+    smoothRim.computeVertexNormals();
+    smoothRim.setAttribute('uv', new THREE.Float32BufferAttribute(smoothRim.attributes.position.count * 2, 2));
+    lie(g, m, s, smoothRim, out - 0.0009);
+
+    // to be seen from the front and from behind
+    lie(g, glass, s, new THREE.ShapeGeometry(flatShape(inner, s)), out);
+    lie(g, glass, s, new THREE.ShapeGeometry(flatShape(inner, -s)).rotateY(Math.PI), out);
+  });
 }
 
 const addGlasses = (title, home, make, cheer) =>
@@ -112,81 +148,96 @@ const addGlasses = (title, home, make, cheer) =>
 
 const around = (n, f) => Array.from({ length: n }, (_, i) => f((i / n) * Math.PI * 2));
 
+// the outline of a heart, with round tips. wide: how much is added all around
+function heart(wide) {
+  const at = (p, i) => p[(i + p.length) % p.length];
+  let p = around(72, a => [
+    Math.sin(a) ** 3 * 0.0232 + 0.0008,
+    (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) * 0.00142 + 0.0024,
+  ]);
+  for (let k = 0; k < 6; k++) p = p.map((q, i) => q.map((v, j) => (at(p, i - 1)[j] + 2 * v + at(p, i + 1)[j]) / 4));
+  return p.map(([x, y], i) => {
+    const [dx, dy] = at(p, i + 1).map((v, j) => v - at(p, i - 1)[j]);
+    const k = wide / Math.hypot(dx, dy);
+    return [x - dy * k, y + dx * k];
+  });
+}
+
+// a shape with straight sides and round corners: [x, y, how round]
+function cornered(corners) {
+  const q = new THREE.Path();
+  corners.forEach(([x, y, r], i) => {
+    const toward = ([a, b]) => {
+      const k = r / Math.hypot(a - x, b - y);
+      return [x + (a - x) * k, y + (b - y) * k];
+    };
+    q[i ? 'lineTo' : 'moveTo'](...toward(corners.at(i - 1)));
+    q.quadraticCurveTo(x, y, ...toward(corners[(i + 1) % corners.length]));
+  });
+  return q.getPoints(7).map(p => [p.x, p.y]);
+}
+
 addGlasses(
   'round glasses',
   [-0.33, 0.28, -0.005],
-  g =>
-    addFrame(
-      g,
-      brown,
-      around(24, a => [Math.cos(a) * 0.0184, Math.sin(a) * 0.0184]),
-      { thick: 0.0018, out: 0.0075, hinge: 0.004, bridge: 0.0178 },
-    ),
+  g => {
+    const out = 0.0075;
+    [1, -1].forEach(s => {
+      const rim = around(24, a => beforeEye(s, Math.cos(a) * 0.0184, Math.sin(a) * 0.0184, out));
+      mesh(tube(rim, 0.0018, true, 48), brown, g);
+    });
+    addArms(g, brown, { thick: 0.0018, out, hinge: [0.0184, 0.004], bridge: [-0.0178, 0.0045] });
+  },
   'So wise!',
 );
 
 addGlasses(
   'heart glasses',
   [0.32, 0.305, -0.005],
-  g =>
-    addFrame(
-      g,
-      pink,
-      around(36, a => [
-        Math.sin(a) ** 3 * 0.0203,
-        (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) * 0.0013 + 0.0022,
-      ]),
-      { thick: 0.0021, out: 0.0105, hinge: 0.007, bridge: 0.0195 },
-    ),
+  g => {
+    const out = 0.0125;
+    addRims(g, pink, pinkGlass, heart(0.0022), heart(-0.0022), out);
+    addArms(g, pink, { thick: 0.0025, out, hinge: [0.0228, 0.0088], bridge: [-0.0188, 0.0085] });
+  },
   'Love it!',
 );
 
+// Straight on top, wider there than below
 addGlasses(
   'sunglasses',
   [-0.39, 0, 0.08],
   g => {
-    const outline = [
-      [-0.0168, 0.0118],
-      [0.002, 0.0142],
-      [0.0202, 0.0158],
-      [0.0212, 0.0095],
-      [0.0176, -0.0075],
-      [0.0095, -0.0165],
-      [-0.0035, -0.0168],
-      [-0.0135, -0.0095],
-    ];
-    const out = 0.0128;
-    addFrame(g, frameBlack, outline, { thick: 0.0022, out, hinge: 0.012, bridge: 0.016 });
-    [1, -1].forEach(s => {
-      const { at, turn } = eyePlace(s);
-      const lie = (shape, m, front, flip = 1) => {
-        const p = vec(0, 0, out + front)
-          .applyEuler(turn)
-          .add(at)
-          .sub(GLASSES_AT);
-        mesh(shape.clone().scale(1, 1, flip), m, g, p.toArray(), [1, 1, 1], [turn.x, turn.y, turn.z]);
-      };
-      const edge = new THREE.CatmullRomCurve3(
-        outline.map(([x, y]) => vec(s * x, y, 0)),
-        true,
-      ).getPoints(40);
-      const lens = new THREE.ShapeGeometry(new THREE.Shape(edge.map(p => new THREE.Vector2(p.x, p.y))));
-      lie(lens, darkGlass, 0);
-      lie(lens, darkGlass, 0, -1);
+    const out = 0.0132;
+    const outer = cornered([
+      [-0.0187, 0.0135, 0.0035],
+      [0.0238, 0.0155, 0.003],
+      [0.0172, -0.0172, 0.0115],
+      [-0.015, -0.0178, 0.0105],
+    ]);
+    const inner = cornered([
+      [-0.0152, 0.0085, 0.0035],
+      [0.0186, 0.0099, 0.004],
+      [0.0143, -0.0143, 0.0095],
+      [-0.0125, -0.0148, 0.0085],
+    ]);
+    addRims(g, frameBlack, darkGlass, outer, inner, out);
+    addArms(g, frameBlack, { thick: 0.0027, out, hinge: [0.022, 0.0125], bridge: [-0.0165, 0.0088] });
 
-      // light on the glass, on the same side in both
-      const stripe = (x, w) =>
-        new THREE.ShapeGeometry(
-          new THREE.Shape(
-            [
-              [x, 0.0095],
-              [x - 0.0062, -0.0045],
-              [x - 0.0062 + w, -0.0045],
-              [x + w, 0.0095],
-            ].map(q => new THREE.Vector2(...q)),
-          ),
-        );
-      lie(stripe(0.0045, 0.0036), shine, 0.0009);
+    // light on the glass, on the same side in both, and a rivet on each corner
+    const stripe = new THREE.ShapeGeometry(
+      flatShape(
+        [
+          [0.0045, 0.0068],
+          [-0.0008, -0.0052],
+          [0.0026, -0.0052],
+          [0.0079, 0.0068],
+        ],
+        1,
+      ),
+    );
+    [1, -1].forEach(s => {
+      lie(g, shine, s, stripe, out + 0.0006);
+      mesh(tinyBead, silver, g, beforeEye(s, 0.0196, 0.0124, out + 0.0017).toArray(), [0.0011, 0.0011, 0.0006]);
     });
   },
   'So cool!',
