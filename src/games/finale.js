@@ -2,7 +2,6 @@
 
 import { game } from '../state.js';
 import { rand, vec } from '../helpers.js';
-import { onPage } from '../scene.js';
 import { firstName } from '../owl/links.js';
 import { owl } from '../owl/state.js';
 import { burst, GOLD } from '../world/sparks.js';
@@ -17,7 +16,7 @@ import { perchOn, stillOffered } from '../input/palm.js';
 import { buttonPushed } from '../input/press.js';
 import { caption } from '../caption.js';
 import { openMenu } from '../menu/menu.js';
-import { beginGame, canPutAway, putAway, reset } from './play.js';
+import { beginGame, canPutAway, putAway } from './play.js';
 import { guide } from './guide.js';
 import { becomeGrown } from './first-playthrough.js';
 import { sayWhatHappens } from './captions.js';
@@ -76,7 +75,6 @@ function betweenGames(frame) {
   }
   sayWhatHappens({ pal, now, carried, bored, hs, touch, ctrl, how, first: firstName() });
   if (!pal && !bored && !now && game.activityTime > 1.5 && !hs.some(h => h.target)) showWhatToTry();
-  if (game.idle > 90 && !onPage()) reset(true);
 }
 
 // the owl waits, on the player's hand or in its nest

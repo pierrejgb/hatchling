@@ -27,6 +27,7 @@ import { startCopycat, stopMime } from './copycat.js';
 import { hunt, setHuntPhase, startHunt } from './night-hunt.js';
 import { animateNight } from './night-scene.js';
 import { endNest, forgetNest, startNest } from './cozy-nest.js';
+import { forgetMoves } from './owl-moves.js';
 import { greet } from '../page/start-page.js';
 
 // Starting and stopping activities. activity: what is out right now ('dress', 'fetch', 'hunt', 'hide', 'stars',
@@ -128,7 +129,7 @@ export const setStage = s => {
 export function reset(fresh = false) {
   game.paused = null;
   game.arriving = skipSign.going = 0;
-  game.skipping = bellCall.rang = false;
+  game.skipping = game.named = bellCall.rang = false;
   bellCall.t = bell.out = 0;
   stopMime();
   if (fresh) {
@@ -171,6 +172,7 @@ function resetGames() {
   panel.scale.setScalar(1);
   endSeek();
   forgetNest();
+  forgetMoves();
   trees.forEach(t => {
     t.size = 0;
   });
@@ -182,7 +184,7 @@ function resetGames() {
 }
 
 function resetEgg() {
-  game.warmth = game.perched = game.fed = game.caught = game.bothRaised = 0;
+  game.warmth = game.fed = game.caught = game.bothRaised = 0;
   egg.visible = true;
   egg.position.set(0, 0.045, 0);
   egg.scale.setScalar(1);

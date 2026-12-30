@@ -44,12 +44,14 @@ import { addStamp, closeMenu, openMenu } from './menu/menu.js';
 import { resumeGame } from './headset/leaving.js';
 import { pace, screenRate, setPace } from './headset/pace.js';
 import { beginGame, playGame, reset, setStage, stopGame } from './games/play.js';
+import { landing } from './games/first-landing.js';
+import { beginMove, moves } from './games/owl-moves.js';
 import { landingSpot } from './games/fetch.js';
 import { things } from './games/picking-up.js';
 import { seek } from './games/hide-and-seek.js';
 import { copycat } from './games/copycat.js';
 import { hunt, startHunt } from './games/night-hunt.js';
-import { cozy, placeMaterial } from './games/cozy-nest.js';
+import { cozy, emptyNest, placeMaterial } from './games/cozy-nest.js';
 import { visitor } from './games/visitor.js';
 import { PAGE_WORDS, pageWords } from './page/words.js';
 
@@ -73,6 +75,10 @@ export function openToTests(stepGame) {
     nestSigns,
     doneButton,
     placeMaterial,
+    emptyNest,
+    landing,
+    moves,
+    beginMove,
     nestLayerRoot,
     ladybug,
     visitor,
@@ -179,7 +185,7 @@ export function openToTests(stepGame) {
     },
     NAMES_A,
     NAMES_B,
-    landing: landingSpot,
+    landingSpot,
     hats,
     things,
     putOn,

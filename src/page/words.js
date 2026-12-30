@@ -1,6 +1,7 @@
 // What the captions say on the page.
 
 import { SPOTS } from '../world/night-window.js';
+import { nameKnown } from '../owl/links.js';
 import { stampsText } from '../menu/menu.js';
 import { seek } from '../games/hide-and-seek.js';
 import { MOVE_WORDS } from '../games/copycat.js';
@@ -39,10 +40,11 @@ export const PAGE_WORDS = {
   },
   bring: { title: 'Feeding time!', both: 'Bring the grasshopper to the owl.' },
   bell: { buttons: 'The bell calls your owl to you.' },
-  hand: { buttons: 'Hold out your hand. The owl will come to you.' },
+  hand: { buttons: (v, first) => 'Hold out your hand. ' + (nameKnown() ? first : 'The owl') + ' will come to you.' },
+  named: { buttons: (v, first) => first + ' is sitting on your hand. Pet it, or let it fly when you are ready.' },
   star: {
     title: 'Hang stars',
-    buttons: v => 'Hang a star for your owl to catch. ' + v.left + ' to go!',
+    buttons: (v, first) => 'Hang a star for ' + first + ' to catch. ' + v.left + ' to go!',
     mouse: v => 'Tap open space to hang a star. ' + v.left + ' to go!',
   },
   hide: {
@@ -69,7 +71,15 @@ export const PAGE_WORDS = {
       (v.moves.length > 1 ? ' ' + v.moves.length + ' moves. ' + v.done + ' of ' + v.moves.length + ' done.' : '.'),
   },
   together: { both: (v, first) => 'Do it along with ' + first + ': ' + listMoves(v.moves) + '.' },
-  choose: { buttons: (v, first) => 'Open the menu to choose a game. Or ring the bell to call ' + first + '.' },
+  // the sign says when it is asleep, but that isn't news to be read out
+  choose: {
+    buttons: (v, first) =>
+      'Open the menu to choose a game. Or ring the bell to ' + (v.asleep ? 'wake ' : 'call ') + first + '.',
+    aloud: (v, first) => [
+      v.bored ? 'Something else?' : first + ' wants to play!',
+      'Open the menu to choose a game. Or ring the bell to call ' + first + '.',
+    ],
+  },
   menu: { buttons: v => 'Choose one. ' + stampsText(v), mouse: v => 'Tap one. ' + stampsText(v) },
 
   // the button that has the focus says the rest itself

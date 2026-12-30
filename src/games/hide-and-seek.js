@@ -79,7 +79,7 @@ export function playHideAndSeek(frame) {
 }
 
 function growTrees({ dots }) {
-  caption('Hide and seek', 'Your owl wants to play! Trees are growing around you.', dots);
+  caption('Hide and seek', firstName() + ' wants to play! Trees are growing around you.', dots);
   owl.target.set(0, 0, 0);
   if (seek.t > 2.8) setSeekPhase('away');
 }
@@ -99,7 +99,7 @@ function goAway(round) {
 
 // first time: just follow it with your eyes
 function flyToTree({ tree, peek, dots }) {
-  caption('Hide and seek', 'Watch the owl. Where is it going?', dots);
+  caption('Hide and seek', 'Watch ' + firstName() + '. Where is it going?', dots);
   owl.target.copy(peek);
   if (owl.pos.distanceTo(peek) < 0.08 || seek.t > 5) {
     rustle(tree);
@@ -185,15 +185,16 @@ function search(round) {
 // late: seconds since it can be seen
 function sayWhereToLook({ xr, rounds, dots }, late) {
   const looking = game.grown ? 'Round ' + (seek.round + 1) + ' of ' + rounds : 'Look around';
+  const where = 'Where is ' + firstName() + '? ';
   caption(
     looking,
     !xr
-      ? 'Where is the owl? Tap its tree.'
+      ? where + 'Tap its tree.'
       : game.handheld
-        ? 'Where is the owl? Turn around with your phone to find it.'
+        ? where + 'Turn around with your phone to find it.'
         : late < 0
           ? 'Listen! Which tree is hooting?'
-          : 'Where is the owl? Turn your head and listen for the hoot.',
+          : where + 'Turn your head and listen for the hoot.',
     dots,
     5,
     { id: 'hide', tree: hidingTree(), near: page.asked === 'hide' + seek.round },
@@ -235,6 +236,7 @@ function found(round) {
 
 function sayFound({ touch, rounds, dots }, landed) {
   const n = seek.round + 1;
+  const comes = firstName() + ' will come to you.';
   if (landed || seek.held) {
     caption(
       'Found ' + n + ' of ' + rounds + '!',
@@ -245,10 +247,10 @@ function sayFound({ touch, rounds, dots }, landed) {
     caption(
       'You found it!',
       touch
-        ? 'Press and hold in open space. The owl will come to you.'
+        ? 'Press and hold in open space. ' + comes
         : hasBareHands()
-          ? 'Hold out your hand, palm up. The owl will come to you.'
-          : 'Hold out your hand. The owl will come to you.',
+          ? 'Hold out your hand, palm up. ' + comes
+          : 'Hold out your hand. ' + comes,
       dots,
       5,
       { id: 'hand' },

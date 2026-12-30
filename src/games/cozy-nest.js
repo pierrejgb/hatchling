@@ -5,7 +5,17 @@ import { game, page } from '../state.js';
 import { vec } from '../helpers.js';
 import { onPage } from '../scene.js';
 import { owl } from '../owl/state.js';
-import { clearNest, materialOf, nest, NEST_LAYERS, nestIsDone, nextLayer } from '../world/nest-catalog.js';
+import {
+  clearNest,
+  materialOf,
+  nest,
+  NEST_LAYERS,
+  nestIsDone,
+  nestIsPlain,
+  nestLayers,
+  nextLayer,
+  NONE,
+} from '../world/nest-catalog.js';
 import { animateNestLayers, settleLayers, showNest, showTarget } from '../world/nest-layers.js';
 import {
   animateOffers,
@@ -28,6 +38,8 @@ import {
   helpSign,
   nameNestSigns,
   nestSigns,
+  noneSign,
+  plainSign,
 } from '../menu/nest-signs.js';
 import { isCarrying, nearThing } from '../input/reach.js';
 import { showPointer } from '../input/pointers.js';
@@ -43,8 +55,9 @@ export const cozy = {
   phase: null, // null (not playing), choose (a material for one layer), edit (what to change) or settle (the owl does)
   t: 0, // seconds in this phase
   layer: null, // the one that is being made, or was made last
-  editing: false, // the nest was finished before
-  changed: false, // since the activity began
+  editing: false, // the player made something of it before, so everything can be changed
+  was: null, // the nest when the activity began
+  before: null, // the nest before it was emptied, to put it back
   added: null, // what was put in last: { layer, made }
   misses: 0, // times it was let go of somewhere else
   helped: 0, // seconds left of saying that the owl helps
@@ -69,13 +82,12 @@ export function startNest() {
   hands.forEach(h => {
     h.petting = false;
   });
-  Object.assign(cozy, { changed: false, added: null, helped: 0, turn: null, arc: 0, landed: 0 });
-  cozy.shown = !nest.introSeen && !nest.rim;
+  Object.assign(cozy, { was: nestLayers(), before: null, added: null, helped: 0, turn: null, arc: 0, landed: 0 });
+  cozy.shown = !nest.introSeen && !nest.begun;
   cozy.demo = cozy.shown ? 0 : null;
-  const next = nextLayer();
-  cozy.editing = !next;
-  if (next) openLayer(next.id);
-  else openEditor();
+  cozy.editing = nest.begun;
+  if (cozy.editing) openEditor();
+  else openLayer(nextLayer().id);
 }
 
 // Only the activity ends here. The nest stays as it is.
@@ -85,7 +97,7 @@ export function endNest() {
   settleLayers();
   forgetNestPress();
   showTarget(null, null);
-  Object.assign(cozy, { phase: null, t: 0, layer: null, demo: null, added: null });
+  Object.assign(cozy, { phase: null, t: 0, layer: null, demo: null, added: null, before: null });
 }
 
 // a new egg: the plain nest, and no visitor
@@ -102,7 +114,7 @@ function setNestPhase(phase) {
   cozy.phase = phase;
   cozy.t = 0;
   forgetNestPress(0.4);
-  nameNestSigns();
+  nameNestSigns(cozy.layer);
 
   // what is pressed now has done its work
   hands.forEach(h => {
@@ -121,31 +133,43 @@ const openEditor = () => setNestPhase('edit');
 // The signs that are there right now
 export function nestSignsOut() {
   if (game.stage !== 'nest' || menu.open || menu.u) return [];
-  if (cozy.phase === 'edit') return [...Object.values(changeSigns), doneSign];
+  if (cozy.phase === 'edit') return [...Object.values(changeSigns), doneSign, ...(plainIsOffered() ? [plainSign] : [])];
   if (cozy.phase !== 'choose') return [];
-  return [...(cozy.editing ? [backSign] : []), ...(helpIsOffered() ? [helpSign] : [])];
+  return [
+    ...(cozy.editing ? [backSign] : []),
+    ...(noneIsOffered() ? [noneSign] : []),
+    ...(helpIsOffered() ? [helpSign] : []),
+  ];
 }
+
+// there is something to take out, or to put back
+export const plainIsOffered = () => !nestIsPlain() || !!cozy.before;
+export const noneIsOffered = () => cozy.editing && !!nest[cozy.layer];
 
 /* What the player can do. Every way of playing comes through these, and they check whether it still makes sense: a tap
    or a button on the page can come late. */
 
 const isPlaying = phase => game.stage === 'nest' && cozy.phase === phase && !menu.open && !(page.halted && onPage());
 
-// The one way in which a material gets into the nest. flies: from its twig, by way of the owl
+// The one way in which a material gets into the nest, or out of it (id 'none'). flies: from its twig, by way of the owl
 export function placeMaterial(layer, id, flies = true) {
-  const made = materialOf(layer, id);
+  const made = id === NONE.id ? NONE : materialOf(layer, id);
   if (!isPlaying('choose') || cozy.layer !== layer || !made) return false;
   const wasDone = nestIsDone();
   const slow = flies && !page.calm;
-  if (nest[layer] !== id) cozy.changed = true;
-  nest[layer] = id;
+  nest[layer] = made === NONE ? null : id;
+  nest.begun = true;
   cozy.added = { layer, made };
   skipDemo();
   stopNestTurn();
   dropOffers();
-  giveOffer(offerOf(id), slow);
-  showNest(layer, slow ? GIVE_SECONDS : 0);
-  startNestTurn(layer, slow ? GIVE_SECONDS : 0);
+  if (made === NONE) {
+    showNest();
+  } else {
+    giveOffer(offerOf(id), slow);
+    showNest(layer, slow ? GIVE_SECONDS : 0);
+    startNestTurn(layer, slow ? GIVE_SECONDS : 0);
+  }
   sfx.rustle(vec(0, 0.03, 0), 0.09);
   const next = nextLayer();
   if (cozy.editing) {
@@ -157,6 +181,25 @@ export function placeMaterial(layer, id, flies = true) {
   }
   if (!wasDone && nestIsDone()) addStamp('nest');
   return true;
+}
+
+// Everything out at once, and with the next press everything back in
+export function emptyNest() {
+  if (!isPlaying('edit') || !plainIsOffered()) return;
+  stopNestTurn();
+  cozy.added = null;
+  if (nestIsPlain()) {
+    Object.assign(nest, cozy.before);
+    cozy.before = null;
+  } else {
+    cozy.before = nestLayers();
+    Object.assign(nest, { rim: null, bedding: null, trim: null });
+  }
+  showNest();
+  sfx.rustle(vec(0, 0.03, 0), 0.09);
+  owl.hop = Math.max(owl.hop, page.calm ? 0 : 0.35);
+  forgetNestPress(0.6);
+  nameNestSigns();
 }
 
 export function changeLayer(layer) {
@@ -176,7 +219,7 @@ export function backToEditor() {
 export function finishEditing() {
   if (!isPlaying('edit')) return;
   stopNestTurn();
-  if (cozy.changed) setNestPhase('settle');
+  if (NEST_LAYERS.some(l => nest[l.id] !== cozy.was[l.id])) setNestPhase('settle');
   else {
     stopGame();
     menu.later = 4;
@@ -280,6 +323,8 @@ function pressSigns(dt, hs) {
     if (layer) changeLayer(layer.id);
     else if (b === doneSign) finishEditing();
     else if (b === backSign) backToEditor();
+    else if (b === noneSign) placeMaterial(cozy.layer, NONE.id);
+    else if (b === plainSign) emptyNest();
     else switchHelp();
     return;
   }

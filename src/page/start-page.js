@@ -1,7 +1,7 @@
 // The start page.
 
 import { game } from '../state.js';
-import { firstName, nameOf, owlsMet, thisOwl } from '../owl/links.js';
+import { firstName, nameKnown, nameOf, owlsMet, thisOwl } from '../owl/links.js';
 import { reset } from '../games/play.js';
 import { enterButton, noteLine, owlList, swapButton } from './elements.js';
 
@@ -12,7 +12,7 @@ export let atStart = true;
 export function greet() {
   if (game.headsetMode) {
     enterButton.textContent = game.paused
-      ? 'Keep playing' + (game.returning || owlsMet.has(thisOwl.code) ? ' with ' + firstName() : '')
+      ? 'Keep playing' + (nameKnown() || owlsMet.has(thisOwl.code) ? ' with ' + firstName() : '')
       : game.headsetMode === 'immersive-ar'
         ? 'Start in your room'
         : 'Start in headset';

@@ -5,8 +5,27 @@ import { root } from '../scene.js';
 import { beak } from './model.js';
 
 // face, look: a place its body or its head turns to, bow: how far it leans forward, tilt: of its head, doze: eyes closed,
-// fluff: its feathers, wiggle: how much it shuffles
-export const NO_CUE = { face: null, look: null, bow: 0, tilt: 0, doze: false, fluff: 0, wiggle: 0 };
+// fluff: its feathers, wiggle: how much it shuffles, turn, nod: where its head goes instead of looking at something, wings:
+// how far both are lifted, wing: the side of the one that is spread (1 its left, -1 its right), spread: how far, mouth:
+// how far it is open, roll: how far it leans to the side, step: how far it steps back (meters), rest: it breathes slowly
+export const NO_CUE = {
+  face: null,
+  look: null,
+  bow: 0,
+  tilt: 0,
+  doze: false,
+  fluff: 0,
+  wiggle: 0,
+  turn: null,
+  nod: null,
+  wings: 0,
+  wing: 0,
+  spread: 0,
+  mouth: 0,
+  roll: 0,
+  step: 0,
+  rest: false,
+};
 
 // The owl: where it is, where it wants to go, and what it is doing. Values that end in To are what the one before is on
 // its way to.
@@ -46,6 +65,8 @@ export const owl = {
   // What a game or a visitor wants it to do in this frame. It has to be said again in every frame, so a pose is never
   // left over
   cue: { ...NO_CUE },
+  // The same, on its way there, so that nothing jumps when a pose is cut short
+  pose: { fluff: 0, wiggle: 0, wings: 0, mouth: 0, roll: 0, step: 0 },
 };
 
 export const headAt = () => owl.pos.clone().add(vec(0, 0.115 * owl.size, 0));

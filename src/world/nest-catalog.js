@@ -102,17 +102,25 @@ export const NEST_LAYERS = [
   },
 ];
 
-// The nest of this owl: one material for each layer, or null. It stays when the activity ends, and only a new egg
-// clears it. introSeen: the owl has shown how it is done. assisted: the player asked the owl to do the placing
-export const nest = { rim: null, bedding: null, trim: null, introSeen: false, assisted: false };
+// What a layer is made of when it is left out: it can be chosen like a material, but nothing is put in the nest
+export const NONE = { id: 'none', title: 'None', short: 'nothing', adds: n => n + ' likes it plain, too.', result: '' };
+
+// The nest of this owl: one material for each layer, or null. It stays when the activity ends, and only the player or a
+// new egg clears it. begun: something has been put in, now or before. introSeen: the owl has shown how it is done.
+// assisted: the player asked the owl to do the placing
+export const nest = { rim: null, bedding: null, trim: null, begun: false, introSeen: false, assisted: false };
 
 export const layerOf = id => NEST_LAYERS.find(l => l.id === id);
 export const materialOf = (layer, id) => layerOf(layer)?.materials.find(m => m.id === id) ?? null;
+export const nowIn = layer => materialOf(layer, nest[layer]) ?? NONE;
+export const nestIsPlain = () => !NEST_LAYERS.some(l => nest[l.id]);
+// to compare, and to put it back
+export const nestLayers = () => ({ rim: nest.rim, bedding: nest.bedding, trim: nest.trim });
 export const nestIsDone = () => NEST_LAYERS.every(l => materialOf(l.id, nest[l.id]));
 export const nextLayer = () => NEST_LAYERS.find(l => !nest[l.id]) ?? null;
 
 export function clearNest() {
-  Object.assign(nest, { rim: null, bedding: null, trim: null, introSeen: false, assisted: false });
+  Object.assign(nest, { rim: null, bedding: null, trim: null, begun: false, introSeen: false, assisted: false });
 }
 
 // 'a willow nest lined with moss and decorated with wildflowers', or as much of it as there is; '' for the bare nest

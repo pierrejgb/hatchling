@@ -2,29 +2,31 @@
 
 import { game } from '../state.js';
 import { firstName } from '../owl/links.js';
-import { layerOf, materialOf, nest, NEST_LAYERS, nestInWords } from '../world/nest-catalog.js';
+import { layerOf, nest, NEST_LAYERS, nestInWords, nestIsPlain, NONE, nowIn } from '../world/nest-catalog.js';
 import { heldOffer } from '../world/nest-offers.js';
 import { SIGN_AT } from '../menu/state.js';
 import { hands } from '../input/hands.js';
-import { helpSign } from '../menu/nest-signs.js';
+import { helpSign, noneSign, plainSign } from '../menu/nest-signs.js';
 import { caption } from '../caption.js';
 import { guide } from './guide.js';
-import { cozy, helpIsOffered, owlHelps } from './cozy-nest.js';
+import { cozy, helpIsOffered, nestSignsOut, owlHelps } from './cozy-nest.js';
 
 const lower = s => s[0].toLowerCase() + s.slice(1);
 
 // 'Curled vines added to the rim.', and what the owl did with it
 const addedWords = first =>
-  cozy.added
-    ? [cozy.added.made.title + ' added ' + layerOf(cozy.added.layer).where + '.', cozy.added.made.adds(first)]
-    : ['', ''];
+  cozy.added?.made === NONE
+    ? ['The nest has no ' + layerOf(cozy.added.layer).word + ' now.', NONE.adds(first)]
+    : cozy.added
+      ? [cozy.added.made.title + ' added ' + layerOf(cozy.added.layer).where + '.', cozy.added.made.adds(first)]
+      : ['', ''];
 
 export function settledWords() {
   const first = firstName();
   return [
     'Home sweet home',
-    first + ' settles into the nest you made together.',
-    { id: 'nest-settled', nest: nestInWords(), added: addedWords(first).join(' ').trim() },
+    first + (nestIsPlain() ? ' settles into its plain little nest.' : ' settles into the nest you made together.'),
+    { id: 'nest-settled', nest: nestInWords() || 'its plain little nest', added: addedWords(first).join(' ').trim() },
   ];
 }
 
@@ -39,6 +41,11 @@ export function sayNest(frame) {
 }
 
 function sayEdit({ touch, ctrl }, first) {
+  if (plainSign.hot && nestSignsOut().includes(plainSign)) {
+    if (nestIsPlain()) caption('Put it back?', 'The nest will be as it was before.', -1, 3);
+    else caption('Plain nest?', 'This takes everything out. You can still put it back.', -1, 3);
+    return;
+  }
   const how =
     touch && !game.pointing
       ? 'Tap one.'
@@ -70,12 +77,14 @@ function sayChoose({ touch, ctrl }, first, dots) {
     added: addedWords(first).join(' ').trim() || (cozy.shown && !nest.rim ? first + ' tucks in a twig.' : ''),
     busy: cozy.demo !== null || !!at,
     tucked: tucked(first),
-    now: cozy.editing ? lower(materialOf(layer.id, nest[layer.id]).title) : '',
+    now: cozy.editing ? lower(nowIn(layer.id).title) : '',
     at: at && { title: at.material.title, held: !!held, now: nest[layer.id] === at.id },
   };
   const say = (title, text) => caption(title, text, dots, 3, step);
   if (held) {
     say('Bring it to the nest', 'Move the ' + held.material.short + ' ' + layer.toward + '.');
+  } else if (noneSign.hot && nestSignsOut().includes(noneSign)) {
+    say(noneSign.title + '?', 'Leave the nest without ' + layer.word + '.');
   } else if (at) {
     say(at.material.title, atWords(at, { flat, ctrl, first }));
   } else if (cozy.helped) {
@@ -110,7 +119,7 @@ function chooseWords(layer, { flat, ctrl, first }) {
     : game.pointing
       ? 'Look at one and pinch.'
       : 'Reach for one, or point and ' + (ctrl ? 'squeeze.' : 'pinch.');
-  const now = cozy.editing ? 'Now: ' + lower(materialOf(layer.id, nest[layer.id]).title) + '.' : '';
+  const now = cozy.editing ? 'Now: ' + lower(nowIn(layer.id).title) + '.' : '';
   const news = flat ? tucked(first) : tucked(first).split('. ')[0] + '.';
   return (now || (tucked(first) ? news : layer.ask(first))) + ' ' + how;
 }

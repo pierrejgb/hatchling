@@ -1,12 +1,13 @@
-// The signs of Cozy Nest: what to change, Done and Back on a branch on each side of the nest, and the one that lets the
-// owl do the placing, which hangs where the bell is in between games.
+// The signs of Cozy Nest: what to change, Done, Back and leaving something out on a branch on each side of the nest. Two
+// take turns where the bell hangs in between games: the one that empties the nest, and the one that lets the owl do the
+// placing.
 
 import * as THREE from 'three';
 import { clamp, vec } from '../helpers.js';
 import { root } from '../scene.js';
 import { fuse } from '../shapes.js';
 import { addLeaves, buildTwig, growBranch } from '../world/branches.js';
-import { materialOf, nest, NEST_LAYERS } from '../world/nest-catalog.js';
+import { layerOf, nest, NEST_LAYERS, nestIsPlain, nowIn } from '../world/nest-catalog.js';
 import { makeHangingSign, makeSign, placeOnBranch, SIGN_SIZE } from './sign-tree.js';
 import { drawSign } from './draw.js';
 
@@ -24,7 +25,11 @@ export const changeSigns = { rim: rimSign, bedding: beddingSign, trim: trimSign 
 export const doneSign = nestSign(1, 1, 0xa5dfbf, 'Done');
 export const backSign = nestSign(-1, 0, 0xf1e2d0, 'Back');
 export const helpSign = makeHangingSign(0, null, 0xf6dd9a, 'Let the owl help');
-export const nestSigns = [rimSign, beddingSign, trimSign, doneSign, backSign, helpSign];
+// this layer stays empty, and so does the whole nest
+export const noneSign = nestSign(-1, 1, 0xf1e2d0, 'No rim');
+export const plainSign = makeHangingSign(0, null, 0xf1e2d0, 'Plain nest');
+export const HANGING = [helpSign, plainSign];
+export const nestSigns = [rimSign, beddingSign, trimSign, doneSign, backSign, noneSign, helpSign, plainSign];
 nestSigns.forEach(b => {
   b.rivals = nestSigns;
 });
@@ -49,9 +54,11 @@ const sideBranches = [-1, 1].map(s => {
   return { g, base: vec(...at[0]), u: 0, s };
 });
 
-// what is in the nest now stands under the name of each layer
-export function nameNestSigns() {
-  for (const id in changeSigns) changeSigns[id].sub = materialOf(id, nest[id])?.title ?? '';
+// what is in the nest now stands under the name of each layer. layer: the one that is being chosen
+export function nameNestSigns(layer) {
+  for (const id in changeSigns) changeSigns[id].sub = nowIn(id).title;
+  if (layer) noneSign.title = 'No ' + layerOf(layer).word;
+  plainSign.title = nestIsPlain() ? 'Put it back' : 'Plain nest';
   const help = nest.assisted ? 'Place by hand' : 'Let the owl help';
   helpSign.title = help;
   nestSigns.forEach(drawSign);
@@ -60,7 +67,7 @@ export function nameNestSigns() {
 // out: the signs that should be there
 export function animateNestSigns(out, dt) {
   sideBranches.forEach(b => {
-    const on = out.some(x => x !== helpSign && Math.sign(x.g.position.x) === b.s);
+    const on = out.some(x => !HANGING.includes(x) && Math.sign(x.g.position.x) === b.s);
     b.u += ((on ? 1 : 0) - b.u) * (1 - Math.exp(-7 * dt));
     growBranch(b, b.u);
   });

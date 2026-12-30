@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { game } from '../state.js';
 import { clamp, rand, smooth, vec, wrapAngle } from '../helpers.js';
 import { renderer } from '../scene.js';
-import { beak, body, feet, head, lids, owlModel, smiles, tail, tufts, wings } from './model.js';
+import { beak, body, feet, head, jaw, lids, owlModel, smiles, tail, throat, tufts, wings } from './model.js';
 import { headAt, NO_CUE, owl } from './state.js';
 import { hoppers } from '../world/grasshoppers.js';
 import { hats } from '../world/hats.js';
@@ -24,9 +24,12 @@ export function animateOwl(dt) {
   owl.grow += (owl.growTo - owl.grow) * k;
   flyOwl(dt);
   keepClear(dt);
+  for (const id in owl.pose) owl.pose[id] += (owl.cue[id] - owl.pose[id]) * (1 - Math.exp(-14 * dt));
   const speed = owl.vel.length();
   owl.flying = owl.flying ? speed > 0.06 : speed > 0.16;
   owlModel.position.copy(owl.pos);
+  owlModel.position.x -= Math.sin(owl.yaw) * owl.pose.step;
+  owlModel.position.z -= Math.cos(owl.yaw) * owl.pose.step;
   owlModel.scale.setScalar(Math.max(0.001, owl.size));
   owl.dance = Math.max(0, owl.dance - dt);
   if (owl.dance > 0.5) owl.hop = Math.max(owl.hop, 0.9);
@@ -116,10 +119,11 @@ function turnBody(speed, k, dt) {
   owlModel.rotation.y =
     owl.yaw +
     (owl.dance ? spun * spun * (3 - 2 * spun) * Math.PI * 4 : 0) +
-    owl.cue.wiggle * 0.16 * Math.sin(game.clock * 17);
+    owl.pose.wiggle * 0.16 * Math.sin(game.clock * 17);
   body.rotation.x += ((owl.flying ? 0.5 : owl.cue.bow) - body.rotation.x) * k * (owl.cue.bow ? 2.5 : 1.5);
-  const breathe = 1 + Math.sin(game.clock * 2.4) * 0.015;
-  const full = breathe + 0.07 * owl.cue.fluff;
+  body.rotation.z = owl.pose.roll;
+  const breathe = 1 + (owl.cue.rest ? Math.sin(game.clock * 1.5) * 0.022 : Math.sin(game.clock * 2.4) * 0.015);
+  const full = breathe + 0.07 * owl.pose.fluff;
   body.scale.set(full, 2 - breathe, full);
 }
 
@@ -129,13 +133,16 @@ function moveWings(dt) {
     const s = i ? 1 : -1;
     const a = owl.flying
       ? 1.45 + Math.sin(game.clock * 21) * (hunt.ride ? 0.22 : 0.8)
-      : 0.1 + owl.hop * (0.7 + Math.sin(game.clock * 24) * 0.5);
+      : 0.1 + owl.pose.wings + owl.hop * (0.7 + Math.sin(game.clock * 24) * 0.5);
+    w.spread =
+      (w.spread ?? 0) + ((owl.cue.wing === s ? owl.cue.spread : 0) - (w.spread ?? 0)) * (1 - Math.exp(-14 * dt));
     const up = owl.mime.wing === s;
     w.lift = (w.lift ?? 0) + ((up ? 1 : 0) - (w.lift ?? 0)) * (1 - Math.exp(-12 * dt));
     w.rotation.z +=
-      (s * (up ? 2.25 + Math.sin(game.clock * 10) * 0.16 : a) - w.rotation.z) * (1 - Math.exp((up ? -14 : -22) * dt));
+      (s * (up ? 2.25 + Math.sin(game.clock * 10) * 0.16 : a + 1.6 * w.spread) - w.rotation.z) *
+      (1 - Math.exp((up ? -14 : -22) * dt));
     w.scale.set(1, 0.7 + owl.grow * 0.3, 0.75 + owl.grow * 0.25);
-    w.morphTargetInfluences[0] = Math.max(owl.fan, w.lift);
+    w.morphTargetInfluences[0] = Math.max(owl.fan, w.lift, w.spread);
   });
 }
 
@@ -155,17 +162,21 @@ function moveHead(dt) {
   const side = Math.atan2(aim.x, aim.z);
   owl.watching = Math.abs(side) < (owl.watching ? 1.35 : 1.05);
   const lowest = Math.min(0.4, ...hats.filter(x => x.worn).map(x => x.nod)); // so the beak stays out of a bow tie
-  const hy = owl.watching ? clamp(side, -1.05, 1.05) : 0;
+  const hy = owl.cue.turn ?? (owl.watching ? clamp(side, -1.05, 1.05) : 0);
   const hp = owl.mime.up
     ? -1.05
-    : owl.watching
-      ? clamp(-Math.atan2(aim.y, Math.hypot(aim.x, aim.z)), owl.mime.on ? -0.22 : -0.5, lowest)
-      : 0;
+    : owl.cue.nod !== null
+      ? Math.min(owl.cue.nod, lowest)
+      : owl.watching
+        ? clamp(-Math.atan2(aim.y, Math.hypot(aim.x, aim.z)), owl.mime.on ? -0.22 : -0.5, lowest)
+        : 0;
   const hk = 1 - Math.exp((owl.mime.on ? -11 : -6) * dt);
   if (owl.mime.spin) {
     head.rotation.y = owl.mime.spin;
   } else {
-    head.rotation.y += clamp((hy - head.rotation.y) * hk, -1.8 * dt, 1.8 * dt);
+    // slowly when it follows something, faster to its wing and back
+    const most = (owl.cue.turn === null && Math.abs(head.rotation.y) < 1.1 ? 1.8 : 4.5) * dt;
+    head.rotation.y += clamp((hy - head.rotation.y) * hk, -most, most);
   }
 
   // when it bows, the beak goes where the body leans
@@ -185,6 +196,10 @@ function moveHead(dt) {
 function moveFace(dt) {
   owl.chew = Math.max(0, owl.chew - dt);
   beak.scale.y = 1 + (owl.chew ? Math.sin(game.clock * 30) * 0.3 : 0);
+  const { mouth } = owl.pose;
+  throat.visible = mouth > 0.05;
+  jaw.position.y = 0.0012 - 0.0095 * mouth;
+  jaw.scale.y = 0.0062 - 0.0015 * mouth;
   owl.blink -= dt;
   if (owl.blink < -0.13) owl.blink = rand(1.8, 4.5);
   lids.forEach(l => {

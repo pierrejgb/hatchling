@@ -13,15 +13,14 @@ import { bellCall, menu } from '../menu/state.js';
 import { hands, headDir, releaseAllButtons } from '../input/hands.js';
 import { hangPanel, NEST_SIGN, panel, panelAt, panelHome } from '../panel.js';
 import { placeNest } from './place-nest.js';
-import { reset, setStage, stopGame } from '../games/play.js';
+import { setStage, stopGame } from '../games/play.js';
 import { endSeek, startHide } from '../games/hide-and-seek.js';
 import { endHunt, hunt } from '../games/night-hunt.js';
 import { animateNight } from '../games/night-scene.js';
 
 // Leaving the headset view happens by accident too: in Wolvic, a pinch with the left palm toward the face is its Back
-// gesture. So the owl waits in its nest for a while, with everything it has earned, and the start page offers to keep
+// gesture. So the owl waits in its nest, with everything it has earned, and the start page offers to keep
 // playing. A game that was going on is over. The first time through, the part they were in starts again.
-const PAUSE_MINUTES = 10; // minutes
 
 export function pauseGame() {
   hands.forEach(h => {
@@ -49,14 +48,14 @@ export function pauseGame() {
   game.stars = [];
   Object.assign(menu, { open: false, over: null, asked: false, later: 0 });
   game.buddy = game.nextActivity = game.cheer = null;
-  game.sat = game.wow = game.idle = game.perched = game.bothRaised = 0;
+  game.sat = game.wow = game.idle = game.bothRaised = 0;
   Object.assign(owl, { petTo: 0, hop: 0, dance: 0 });
   owl.pos.set(0, 0, 0);
   owl.vel.set(0, 0, 0);
   owl.target.set(0, 0, 0);
   hangPanel(NEST_SIGN, 0, 1);
   bellCall.t = 0;
-  game.paused = { at: performance.now(), barehanded: game.barehanded };
+  game.paused = { barehanded: game.barehanded };
 }
 
 export function resumeGame() {
@@ -105,9 +104,8 @@ export function arriveAtNest(dt) {
   }
 }
 
-// nobody came back: a new egg for the next player
+// the owl waits for as long as the page is open
 export const waitWhilePaused = dt => {
   game.clock += dt;
   ring.visible = panel.visible = false;
-  if (performance.now() - game.paused.at > PAUSE_MINUTES * 60000) reset(true);
 };

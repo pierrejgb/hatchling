@@ -13,7 +13,8 @@
 //
 // Every part keeps its own state in one object: owl (owl/state.js), menu (menu/state.js), hands (input/hands.js), toy
 // (world/toy-mouse.js), hunt (games/night-hunt.js), seek (games/hide-and-seek.js), copycat (games/copycat.js), nest
-// (world/nest-catalog.js), cozy (games/cozy-nest.js) and visitor (games/visitor.js).
+// (world/nest-catalog.js), cozy (games/cozy-nest.js), landing (games/first-landing.js), visitor (games/visitor.js) and
+// moves (games/owl-moves.js).
 // Places are in meters, seen from the nest; dt is always the time since the last frame, in seconds.
 //
 // The files below load in this order, except that a file waits for the ones that it needs. Many of them build a part of
@@ -104,6 +105,7 @@ import { reset } from './src/games/play.js';
 import './src/games/guide.js';
 import { updateGame } from './src/games/update.js';
 import './src/games/first-playthrough.js';
+import './src/games/first-landing.js';
 import './src/games/stars.js';
 import './src/games/finale.js';
 import './src/games/captions.js';
@@ -121,6 +123,7 @@ import { animateNest } from './src/games/cozy-nest.js';
 import './src/games/cozy-nest-owl.js';
 import './src/games/cozy-nest-words.js';
 import { animateVisitor } from './src/games/visitor.js';
+import { animateMoves } from './src/games/owl-moves.js';
 
 // Playing on the page
 import { byId, startPage } from './src/page/elements.js';
@@ -160,6 +163,7 @@ const stepGame = dt => {
   }
 
   animateVisitor(dt);
+  animateMoves(dt);
   animateOwl(dt);
   animateNest(dt);
   animateTrees(dt);

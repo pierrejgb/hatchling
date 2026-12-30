@@ -21,7 +21,7 @@ export const buttons = new Map();
 // where the focus goes when a button makes way for another. Otherwise: to the first one
 const NEXT_FOCUS = {
   bell: ['hand'],
-  hand: ['home', 'bell'],
+  hand: ['pet', 'home', 'bell'],
   home: ['bell'],
   close: ['menu'],
   keep: ['menu'],

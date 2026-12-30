@@ -20,7 +20,6 @@ export const game = {
   // The first time through
   warmth: 0, // how warm the egg is, 0 to 1
   fed: 0, // grasshoppers eaten
-  perched: 0, // seconds of the first landing
   skipping: false, // straight from the egg to a grown owl
 
   // Hanging stars
@@ -29,6 +28,7 @@ export const game = {
 
   // The owl
   owlName: '',
+  named: false, // the player has learned its name, at the first landing
   returning: false, // somebody came back with an owl's address
   buddy: null, // the hand the owl sits on, or is on its way to
   sat: 0, // seconds it has been sitting there

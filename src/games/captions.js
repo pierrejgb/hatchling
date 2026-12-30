@@ -11,6 +11,7 @@ import { doneButton } from '../menu/done-sign.js';
 import { caption } from '../caption.js';
 import { canPutAway } from './play.js';
 import { guide } from './guide.js';
+import { moves } from './owl-moves.js';
 
 // pal is what freePlay() says is going on, now a hat that was just earned, carried the hat in somebody's hand, bored
 // whether nothing has happened for a while, first the owl's first name, and the rest is the same as in games/update.js
@@ -162,15 +163,27 @@ const OWL_WORDS = {
 function sayWhatNext({ bored, touch, ctrl, how, first }) {
   if (game.stageTime < 14 && !game.activity) {
     caption(
-      'Meet ' + game.owlName + '!',
-      game.skipping ? 'Ring the bell to call your owl, or choose a game from the menu.' : 'You raised an owl!',
+      game.owlName + '!',
+      game.skipping
+        ? 'Ready to play! Choose a game from the menu, or ring the bell to call your owl.'
+        : 'All grown up, thanks to you. Now you can play games together!',
       5,
     );
   } else if (bored || !game.activity) {
-    caption(bored ? 'Something else?' : 'What next?', how.open + ' Or ring the bell to call ' + first + '.', 5, 5, {
-      id: 'choose',
-    });
-    guide(SIGN_AT, 1.35);
+    const { asleep } = moves;
+    caption(
+      asleep ? 'Shhh...' : bored ? 'Something else?' : first + ' wants to play!',
+      (asleep ? first + ' is asleep. ' : '') +
+        how.open +
+        ' Or ring the bell to ' +
+        (asleep ? 'wake ' : 'call ') +
+        first +
+        '.',
+      5,
+      5,
+      { id: 'choose', asleep, bored },
+    );
+    if (!asleep) guide(SIGN_AT, 1.35);
   } else if (game.activity === 'dress') {
     caption(
       'Dress up',

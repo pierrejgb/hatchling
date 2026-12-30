@@ -1,7 +1,7 @@
-// The first time through: from the egg to an owl that lands on the player's hand. One function for each stage;
-// games/update.js calls them.
+// The first time through: from the egg to an owl that is ready to fly. One function for each stage; games/update.js
+// calls them. The first landing comes next, in games/first-landing.js.
 
-import { FEED_RADIUS, HOPPERS, PERCH_SECONDS, WARM_SECONDS } from '../settings.js';
+import { FEED_RADIUS, HOPPERS, WARM_SECONDS } from '../settings.js';
 import { game } from '../state.js';
 import { vec } from '../helpers.js';
 import { gentle, root } from '../scene.js';
@@ -10,16 +10,11 @@ import { firstName, owlsMet, thisOwl } from '../owl/links.js';
 import { headAt, mouthAt, owl } from '../owl/state.js';
 import { hoppers } from '../world/grasshoppers.js';
 import { burst, GOLD, GREEN } from '../world/sparks.js';
-import { BELL_AT, bellCall, menu } from '../menu/state.js';
-import { gapTo, hands, hasBareHands, MOUSE } from '../input/hands.js';
+import { menu } from '../menu/state.js';
+import { gapTo, hands, MOUSE } from '../input/hands.js';
 import { sfx } from '../sound.js';
 import { skipSign } from '../menu/sign-tree.js';
-import { bell, chimeBell } from '../menu/bell.js';
-import { showPointer } from '../input/pointers.js';
-import { nearestHand, PATIENCE, perchOn } from '../input/palm.js';
-import { bellRung, nearBell } from '../input/press.js';
 import { caption } from '../caption.js';
-import { noticePlayer } from '../owl/attention.js';
 import { moving, placeNest, settleNest } from '../headset/place-nest.js';
 import { setStage } from './play.js';
 import { guide } from './guide.js';
@@ -203,83 +198,4 @@ export function grow() {
   caption('Look at those wings!', 'Your owl is ready to try flying.', 2);
   owl.hop = Math.max(owl.hop, 0.4);
   if (game.stageTime > 2.8) setStage('perch');
-}
-
-// The first landing. It teaches the bell, because that is how the owl is called from then on.
-export function landForTheFirstTime(frame) {
-  const { dt, hs, touch } = frame;
-  if (game.stageTime <= dt) bellCall.rang = false;
-  const rings = bellRung(dt, hs);
-  if (!bellCall.rang) {
-    ringForTheFirstTime(frame, rings);
-    return;
-  }
-  bellCall.age += dt;
-  const h = nearestHand(
-    hs.filter(h => !nearBell(h)),
-    true,
-    PATIENCE,
-    bellCall.age,
-  );
-  const landed = h && owl.pos.distanceTo(h.seat) < 0.1;
-  caption(
-    'Hold still',
-    landed
-      ? 'It trusts you! Keep steady.'
-      : touch
-        ? 'Press and hold in open space. The owl will come to you.'
-        : hasBareHands()
-          ? 'Hold out one hand with the palm up. The owl will come to you.'
-          : 'Hold out one hand in front of you. The owl will come to you.',
-    2,
-    5,
-    landed ? null : { id: 'hand' },
-  );
-  if (h) {
-    owl.target.copy(perchOn(h));
-  } else {
-    owl.target.set(0, 0, 0);
-    guide(vec(0.16, 0.08, 0.16), 1.1);
-  }
-  if (landed) {
-    if (game.perched === 0) sfx.hoot();
-    game.perched += dt;
-  }
-  if (game.perched > PERCH_SECONDS) {
-    owl.sizeTo = 1.4;
-    owl.growTo = 1;
-    burst(headAt(), 30, GOLD);
-    sfx.win();
-    owl.target.set(0, 0, 0);
-    setStage('stars');
-  }
-}
-
-function ringForTheFirstTime({ hs, touch }, rings) {
-  caption(
-    'Ring the bell',
-    game.pointing
-      ? 'Look at the bell and pinch to call your owl.'
-      : touch
-        ? 'Tap the bell to call your owl.'
-        : 'Touch the bell to call your owl.',
-    2,
-    5,
-    { id: 'bell' },
-  );
-  owl.target.set(0, 0, 0);
-  if (bell.out > 0.5) guide(BELL_AT, 1);
-  for (const h of hs) {
-    if (h.dir.angleTo(BELL_AT.clone().sub(h.origin)) < 0.3) showPointer(h, 0.4);
-  }
-  if (!rings && game.stageTime > 25) chimeBell();
-
-  // in the end it rings by itself, so nobody gets stuck
-  if (rings || game.stageTime > 25) {
-    bellCall.rang = true;
-    bellCall.age = 0;
-    noticePlayer();
-    owl.hop = 0.7;
-    setTimeout(() => sfx.hoot(), 350);
-  }
 }

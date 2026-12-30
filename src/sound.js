@@ -91,6 +91,24 @@ export const sfx = {
     const out = soundFrom(headAt());
     [0, 0.13, 0.26, 0.39].forEach((d, i) => tone(350 + i * 14, 320 + i * 14, 0.15, 0.07, 'sine', d, out));
   },
+
+  // a warm little warble, when it is close to somebody it trusts
+  fond: () => {
+    const k = 1.7 - owl.grow * 0.8;
+    const out = soundFrom(headAt());
+    [
+      [330, 390, 0, 0.17],
+      [400, 450, 0.16, 0.17],
+      [460, 370, 0.33, 0.5],
+    ].forEach(([a, b, at, long]) => tone(a * k, b * k, long, 0.09, 'sine', at, out));
+  },
+  yawn: () => tone(520, 270, 0.9, 0.045, 'sine', 0, soundFrom(headAt())),
+  sneeze: () => {
+    const out = soundFrom(headAt());
+    tone(500, 640, 0.14, 0.05, 'sine', 0, out);
+    noise(0.13, 0.12, out, 0.27);
+    tone(900, 420, 0.1, 0.06, 'triangle', 0.27, out);
+  },
   rustle: (p, vol = 0.12) => noise(0.45, vol, soundFrom(p)),
   chirp: p => {
     const out = soundFrom(p);

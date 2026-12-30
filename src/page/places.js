@@ -14,7 +14,7 @@ import { hands, MOUSE } from '../input/hands.js';
 import { trees } from '../world/trees.js';
 import { inMeadow, intoRoom, nightWindow, SPOTS, WINDOW_RADIUS } from '../world/night-window.js';
 import { keepSign, menuSign, signs, skipSign, sureSign } from '../menu/sign-tree.js';
-import { backSign, changeSigns, doneSign } from '../menu/nest-signs.js';
+import { backSign, changeSigns, doneSign, noneSign, plainSign } from '../menu/nest-signs.js';
 import { doneButton } from '../menu/done-sign.js';
 import { canvas } from '../input/mouse.js';
 import { feedGrasshopper } from './jobs.js';
@@ -32,6 +32,7 @@ const SIGNS_AT = {
   feed: ON_STUMP,
   hand: ON_STUMP,
   home: ON_STUMP,
+  fly: ON_STUMP,
   'move-left': vec(-0.3, 0.13, 0.08),
   'move-right': vec(0.3, 0.13, 0.08),
   'move-up': vec(0, 0.39, 0.08),
@@ -91,6 +92,8 @@ function placeOfButton(key) {
       leave: leaveSign,
       done: doneButton,
       'nest-back': backSign,
+      'nest-none': noneSign,
+      'nest-plain': plainSign,
       'nest-done': doneSign,
     }[key],
   };

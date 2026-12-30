@@ -28,6 +28,7 @@ import {
 export const owlModel = new THREE.Group();
 export const body = new THREE.Group();
 export const head = new THREE.Group();
+head.rotation.order = 'YXZ'; // it nods the way it is turned
 head.closeUp = true;
 root.add(owlModel);
 owlModel.add(body);
@@ -302,7 +303,18 @@ export const beak = mesh(new THREE.SphereGeometry(1, 18, 16), apricot, head, [0,
   beak.geometry.computeVertexNormals();
 }
 
-mesh(ball, mat(0xc9762f, { roughness: 0.6 }), head, [0, 0.0012, 0.0468], [0.0044, 0.0062, 0.0034], [0.25, 0, 0]);
+export const jaw = mesh(
+  ball,
+  mat(0xc9762f, { roughness: 0.6 }),
+  head,
+  [0, 0.0012, 0.0468],
+  [0.0044, 0.0062, 0.0034],
+  [0.25, 0, 0],
+);
+
+// what shows between them when it yawns
+export const throat = mesh(ball, mat(0x7a2f3a), head, [0, 0.0005, 0.0435], [0.006, 0.009, 0.004]);
+throat.visible = false;
 
 // between the two halves: where it holds things
 export const beakGrip = new THREE.Object3D();

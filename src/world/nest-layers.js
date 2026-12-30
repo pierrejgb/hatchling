@@ -8,7 +8,20 @@ import { root } from '../scene.js';
 import { bead, fuse, mat, mesh, tinyBead } from '../shapes.js';
 import { butter, cloth, leafGreen, petal } from './hats.js';
 import { nest } from './nest-catalog.js';
-import { blade, bloom, feather, forkedTwig, leaf, lieDown, mapleBlade, nestDice, onCircle, put, stalk, strip } from './nest-shapes.js';
+import {
+  blade,
+  bloom,
+  feather,
+  forkedTwig,
+  leaf,
+  lieDown,
+  mapleBlade,
+  nestDice,
+  onCircle,
+  put,
+  stalk,
+  strip,
+} from './nest-shapes.js';
 
 const TWIG_BROWN = [0x6b4a34, 0xa87c50, 0xcaa06c].map(c => mat(c));
 const VINE = [0x5f9a4a, 0x86b957].map(c => mat(c));
@@ -316,9 +329,9 @@ export const nestLayerRoot = new THREE.Group();
 root.add(nestLayerRoot);
 
 // layer: one of NEST_LAYERS. u: how far it has come out, wait: seconds until it does, tilt: how far its loose part is still
-// off, squash: how far the bedding is pressed down
+// off, squash: how far the bedding is pressed down, gone: what was just taken out: { id, u: from 1 down to 0 }
 const view = { rim: null, bedding: null, trim: null };
-for (const layer in view) view[layer] = { id: null, u: 1, wait: 0, tilt: 0, squash: 0, drift: 0 };
+for (const layer in view) view[layer] = { id: null, u: 1, wait: 0, tilt: 0, squash: 0, drift: 0, gone: null };
 
 const built = {};
 for (const id in BUILDERS) {
@@ -344,6 +357,7 @@ export function showNest(newest = null, wait = 0) {
     const v = view[layer];
     const id = nest[layer];
     if (v.id === id && layer !== newest) continue;
+    v.gone = !id && v.id && !page.calm ? { id: v.id, u: 1 } : null;
     Object.assign(v, { was: layer === newest && wait ? v.id : null, id, u: 0, wait, tilt: 0, squash: 0, drift: 0 });
     if (!id || layer !== newest) v.u = 1;
   }
@@ -353,7 +367,7 @@ export const nestView = layer => view[layer];
 
 // everything where it belongs, at once
 export function settleLayers() {
-  for (const layer in view) Object.assign(view[layer], { u: 1, wait: 0, tilt: 0, drift: 0, was: null });
+  for (const layer in view) Object.assign(view[layer], { u: 1, wait: 0, tilt: 0, drift: 0, was: null, gone: null });
 }
 
 export function animateNestLayers(dt) {
@@ -361,6 +375,7 @@ export function animateNestLayers(dt) {
   for (const layer in view) {
     const v = view[layer];
     v.wait = Math.max(0, v.wait - dt);
+    if (v.gone) takeAway(v, dt);
     if (v.wait) {
       if (v.was) built[v.was].g.visible = true;
       continue;
@@ -373,6 +388,16 @@ export function animateNestLayers(dt) {
     g.scale.set(k, k * (1 - 0.35 * v.squash), k);
     if (tip) placeTip(BUILDERS[v.id], tip, v);
   }
+}
+
+// what was taken out sinks and shrinks
+function takeAway(v, dt) {
+  v.gone.u -= dt / 0.35;
+  const { g } = built[v.gone.id];
+  const k = Math.max(0.001, v.gone.u);
+  g.visible = v.gone.u > 0;
+  g.scale.set(0.75 + 0.25 * k, k, 0.75 + 0.25 * k);
+  if (v.gone.u <= 0) v.gone = null;
 }
 
 function placeTip({ at, tilt }, tip, v) {

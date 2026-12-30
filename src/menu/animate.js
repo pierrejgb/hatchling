@@ -9,7 +9,7 @@ import { branches, keepSign, menuSign, menuTree, signs, skipSign, sureSign, twig
 import { animateBell, bell } from './bell.js';
 import { animateWorm } from './worm.js';
 import { drawSign } from './draw.js';
-import { animateNestSigns, helpSign } from './nest-signs.js';
+import { animateNestSigns, HANGING } from './nest-signs.js';
 import { animateDoneSign } from './done-sign.js';
 import { canSkip } from './menu.js';
 import { canPutAway } from '../games/play.js';
@@ -24,11 +24,16 @@ export function animateMenu(dt) {
   const hides = moves && !menu.u;
   const egging = canSkip();
   const nestNow = nestSignsOut();
-  growTwigs(hides, egging, nestNow.includes(helpSign), dt);
+  growTwigs(
+    hides,
+    egging,
+    nestNow.some(b => HANGING.includes(b)),
+    dt,
+  );
   if (hides && Math.max(menu.size, menu.left) < 0.04) menuTree.rotation.y = side;
   animateBellSign(dt);
   animateDoneSign(canPutAway(), dt);
-  animateNestSigns(menu.left > 0.75 ? nestNow : nestNow.filter(b => b !== helpSign), dt);
+  animateNestSigns(menu.left > 0.75 ? nestNow : nestNow.filter(b => !HANGING.includes(b)), dt);
   skipSign.out = game.grown ? 0 : menu.size;
   skipSign.g.visible = !game.grown;
   skipSign.g.scale.setScalar(1 + skipSign.lit * 0.12);
@@ -50,7 +55,7 @@ export function animateMenu(dt) {
 const bellNeeded = () =>
   !menu.open && !game.paused && (game.stage === 'perch' || (game.grown && game.stage === 'finale' && !hunt.phase));
 
-// helping: the sign for the owl's help hangs where the bell is at other times
+// helping: a sign of Cozy Nest hangs where the bell is at other times
 function growTwigs(hides, egging, helping, dt) {
   const ease = 1 - Math.exp((hides ? -16 : -5) * dt);
   menu.size += (((game.grown || egging) && !hides ? 1 : 0) - menu.size) * ease;
@@ -85,7 +90,7 @@ function growSigns(e) {
   branches.forEach(x => growBranch(x, e));
   growBranch(twigs[0], menu.left);
   growBranch(twigs[1], menu.size);
-  const strings = Math.max(e, helpSign.out);
+  const strings = Math.max(e, ...HANGING.map(b => b.out));
   twigs[0].strings.visible = strings > 0.02;
   twigs[0].strings.scale.setScalar(Math.max(0.001, strings));
   twigs.forEach(({ hook }, i) => {

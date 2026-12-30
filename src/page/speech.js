@@ -3,7 +3,7 @@
 import { FIRST_TREES, OWL_COLORS } from '../settings.js';
 import { game, page } from '../state.js';
 import { onPage } from '../scene.js';
-import { thisOwl } from '../owl/links.js';
+import { firstName, nameKnown, thisOwl } from '../owl/links.js';
 import { hats } from '../world/hats.js';
 import { nestInWords } from '../world/nest-catalog.js';
 import { menu } from '../menu/state.js';
@@ -14,6 +14,7 @@ import { inNest } from '../owl/attention.js';
 import { seek } from '../games/hide-and-seek.js';
 import { hunt } from '../games/night-hunt.js';
 import { visitor } from '../games/visitor.js';
+import { moves } from '../games/owl-moves.js';
 import { buttonBox, byId } from './elements.js';
 
 // What a screen reader is told
@@ -56,7 +57,11 @@ export function showWords(title, text, aloud) {
 export function describePicture() {
   if (game.stage === 'ready' || game.stage === 'warm') return 'A spotted egg in a nest on a tree stump.';
   const wearing = hats.filter(x => x.worn).map(x => (x.plural ? '' : 'a ') + x.title);
-  const who_ = game.grown ? game.owlName + ', a grown owl' : 'A young owl';
+  const who_ = game.grown
+    ? game.owlName + ', a grown owl'
+    : nameKnown()
+      ? firstName() + ', a young owl'
+      : 'A young owl';
   const look =
     who_ +
     ' with ' +
@@ -64,6 +69,7 @@ export function describePicture() {
     ' feathers' +
     (wearing.length ? ', wearing ' + wearing.join(' and ') : '');
   const made = nestInWords();
+  if (moves.asleep) return look + ', asleep in ' + (made || 'its nest') + ' on a tree stump.';
   const about = visitor.here ? ' A ladybug is on the rim.' : '';
   return (
     look +

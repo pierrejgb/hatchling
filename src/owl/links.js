@@ -95,3 +95,6 @@ export function newOwl() {
 
 // the first name of the owl that is here now
 export const firstName = () => game.owlName.split(' ')[0];
+
+// from the first landing on, and before that only for an owl that the player has met or skips ahead to
+export const nameKnown = () => game.named || game.returning || game.skipping || game.grown;

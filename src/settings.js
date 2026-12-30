@@ -4,7 +4,8 @@
 export const HOPPERS = 3; // grasshoppers to feed
 export const STARS = 5;
 export const WARM_SECONDS = 5;
-export const PERCH_SECONDS = 4;
+export const NAME_SECONDS = 1.5; // on the hand, until the player learns the owl's name
+export const MEET_SECONDS = 12; // and after that, if the hand isn't lowered
 // Hide and seek the first time
 export const HIDES = 3; // rounds (1 or more)
 export const FIRST_TREES = 3; // trees (1 to 5)
@@ -18,6 +19,10 @@ export const CALL_SECONDS = 10; // how long the owl looks out for a hand after t
 export const HUNTS = 3; // catches in the night hunt (1 to 4)
 export const COPIES = 5; // rounds of Copycat: the last one has this many moves
 export const FETCHES = 2; // how many times the owl brings the toy mouse before it earns its graduation cap
+// What the grown owl does by itself between games, in seconds. Each has a shortest and a longest time
+export const FIRST_MOVE = [12, 20]; // of quiet before the first one
+export const NEXT_MOVE = [30, 60]; // from one to the next
+export const SLEEP_SECONDS = 60; // of quiet before it falls asleep
 // Meters from the player to the nest
 export const REACH_NEAR = 0.44; // short or seated players
 export const REACH_FAR = 0.55; // tall standing players

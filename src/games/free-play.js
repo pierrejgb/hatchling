@@ -16,6 +16,7 @@ import { bellRung, inButtonZone, nearBell } from '../input/press.js';
 import { enjoyPetting, inNest, noticePlayer } from '../owl/attention.js';
 import { dressUp } from './dress-up.js';
 import { bendRoute, playFetch, takeToy } from './fetch.js';
+import { isStretching, wakeForBell } from './owl-moves.js';
 import { reachForThings } from './picking-up.js';
 
 // Returns what is going on, for the caption, or null.
@@ -71,9 +72,10 @@ function answerBell(rings, hadBuddy, dt) {
     bellCall.t = CALL_SECONDS;
     bellCall.age = 0;
     noticePlayer();
-    if (inNest()) owl.hop = 0.6;
-    setTimeout(() => sfx.hoot(), 350);
-  } else if (!game.buddy) {
+    const slept = wakeForBell();
+    if (inNest() && !slept) owl.hop = 0.6;
+    setTimeout(() => sfx.hoot(), slept ? 1200 : 350);
+  } else if (!game.buddy && !isStretching()) {
     if (!onPage()) bellCall.t = Math.max(0, bellCall.t - dt);
     bellCall.age += dt;
   }
@@ -81,7 +83,7 @@ function answerBell(rings, hadBuddy, dt) {
 
 // Petting: a hand that reaches the owl. On a screen, a press that starts on the owl. gap: how far it is from the middle
 // of the owl.
-function watchForPetting(h, gap, dt) {
+export function watchForPetting(h, gap, dt) {
   if (!h.active || h === game.buddy || isCarrying(h) || (h.flat && !h.pinch)) {
     h.petting = false;
   } else if (h.flat) {
@@ -156,7 +158,7 @@ const isAboard = b => owl.pos.distanceTo(b.seat) < (owl.flying ? 0.1 : 0.25);
 
 // Going home: lower the hand, or squeeze anything. A seated lap can be as high as a held-out hand, so lowering is
 // measured from where the owl landed.
-function watchBuddy(b, dt) {
+export function watchBuddy(b, dt) {
   if (isAboard(b)) {
     if (!game.sat) game.satHeight = b.pos.y;
     game.sat += dt;

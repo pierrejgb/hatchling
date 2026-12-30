@@ -2,7 +2,7 @@
 
 import { game } from '../state.js';
 import { vec } from '../helpers.js';
-import { onPage, renderer } from '../scene.js';
+import { renderer } from '../scene.js';
 import { shellMat } from '../world/egg.js';
 import { owl } from '../owl/state.js';
 import { fidget, hoppers } from '../world/grasshoppers.js';
@@ -19,7 +19,8 @@ import { noticePlayer } from '../owl/attention.js';
 import { browseMenu, canSkip, closeMenu, howToPress, openMenu } from '../menu/menu.js';
 import { moving, placeNest, settleNest } from '../headset/place-nest.js';
 import { reset } from './play.js';
-import { feed, grow, hatch, hatchEgg, landForTheFirstTime, ready, warm } from './first-playthrough.js';
+import { feed, grow, hatch, hatchEgg, ready, warm } from './first-playthrough.js';
+import { landForTheFirstTime } from './first-landing.js';
 import { playStars } from './stars.js';
 import { finale } from './finale.js';
 import { playHideAndSeek } from './hide-and-seek.js';
@@ -77,7 +78,7 @@ export function updateGame(dt) {
 
   // whatever else is going on carries on by itself, but the hands belong to the menu
   if (menu.open) {
-    if (browseMenu(dt, hs, frame.touch) || (game.idle > 90 && !onPage())) {
+    if (browseMenu(dt, hs, frame.touch)) {
       reset(true);
       return;
     }

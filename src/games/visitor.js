@@ -1,4 +1,4 @@
-// Once the nest is finished, a ladybug comes by now and then when it is quiet, and the owl watches it. It is only
+// Once the nest has been finished, and as long as something is in it, a ladybug comes by now and then when it is quiet, and the owl watches it. It is only
 // something to look at: nothing can be done with it, and it leaves as soon as the player does something.
 
 import { game, page } from '../state.js';
@@ -7,12 +7,13 @@ import { firstName } from '../owl/links.js';
 import { owl } from '../owl/state.js';
 import { hats } from '../world/hats.js';
 import { toy } from '../world/toy-mouse.js';
-import { nestIsDone } from '../world/nest-catalog.js';
+import { nestIsPlain } from '../world/nest-catalog.js';
 import { ladybug, ladybugPath, placeLadybug } from '../world/ladybug.js';
 import { bellCall, menu, stamps } from '../menu/state.js';
 import { hands } from '../input/hands.js';
 import { inNest } from '../owl/attention.js';
 import { hunt } from './night-hunt.js';
+import { moves } from './owl-moves.js';
 
 export const visitor = {
   here: false,
@@ -46,7 +47,7 @@ export function clearVisitor() {
 }
 
 // The owl sits in its nest and nobody is doing anything
-const isQuiet = () =>
+export const isQuiet = () =>
   game.stage === 'finale' &&
   !menu.open &&
   !menu.u &&
@@ -65,13 +66,14 @@ const isQuiet = () =>
   !hands.some(h => h.active && (h.pinch || h.petting));
 
 // the first visit may come while the sign still says that the nest is done
-const mayStart = () => isQuiet() && (!visitor.seen || (!game.cheer && game.activityTime > 2));
+const mayStart = () =>
+  isQuiet() && !moves.now && !moves.asleep && (!visitor.seen || (!game.cheer && game.activityTime > 2));
 
 export function animateVisitor(dt) {
   const v = visitor;
   v.fresh = Math.max(0, v.fresh - dt);
   if (!v.fresh) v.news = '';
-  if (game.paused || game.arriving || game.trial || !nestIsDone() || !stamps.has('nest') || game.stage !== 'finale') {
+  if (game.paused || game.arriving || game.trial || nestIsPlain() || !stamps.has('nest') || game.stage !== 'finale') {
     v.here = false;
     v.going = v.quiet = v.fresh = 0;
     ladybug.visible = false;
