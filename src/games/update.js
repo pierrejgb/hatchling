@@ -25,6 +25,7 @@ import { finale } from './finale.js';
 import { playHideAndSeek } from './hide-and-seek.js';
 import { playCopycat } from './copycat.js';
 import { hunt } from './night-hunt.js';
+import { playCozyNest } from './cozy-nest.js';
 
 // What happens in each stage. A stage gets the frame: dt (seconds since the last one), hs (the hands that are there
 // now, see input/hands.js), clicked (those that started to pinch or squeeze in this frame), touch (played with a mouse,
@@ -39,6 +40,7 @@ const STAGES = {
   stars: playStars,
   hide: playHideAndSeek,
   copy: playCopycat,
+  nest: playCozyNest,
   finale,
 };
 

@@ -1,11 +1,13 @@
 // What a hand holds, or is about to take.
 
 import * as THREE from 'three';
+import { vec } from '../helpers.js';
 import { owlPoint } from '../owl/state.js';
 import { hoppers } from '../world/grasshoppers.js';
 import { hats, wearer } from '../world/hats.js';
 import { branchSizes } from '../world/branches.js';
 import { toy } from '../world/toy-mouse.js';
+import { offerIsOut, offers } from '../world/nest-offers.js';
 
 export const hatIsOut = x => x.worn || (x.got && branchSizes.dress > 0.5 && x.g.scale.x > 0.5); // can be picked up
 
@@ -15,12 +17,22 @@ export const nearToy = h => toy.mode === 'beak' && !h.flat && h.pos.distanceTo(t
 
 // Picking up a hat and putting it on the owl. It goes on by itself when it gets close; letting go anywhere else sends
 // it back to the branch.
-export const isCarrying = h => toy.by === h || hats.some(x => x.by === h) || hoppers.some(b => b.by === h);
+export const isCarrying = h => toy.by === h || [...hats, ...hoppers, ...offers].some(x => x.by === h);
 
-// probably reaching for a hat or the toy
+// probably reaching for a hat, the toy or something for the nest
 export const nearThing = h =>
   hats.some(x => !x.worn && hatIsOut(x) && h.pos.distanceTo(x.g.position) < 0.13) ||
+  offers.some(x => offerIsOut(x) && h.pos.distanceTo(x.g.position) < 0.1) ||
   (toy.mode === 'home' && branchSizes.fetch > 0.5 && h.pos.distanceTo(toy.g.position) < 0.13);
+
+// Something for the nest that hangs in front of what the hand points at, which is this far away
+export const offerInFront = (h, distance) => {
+  const r = new THREE.Ray(h.origin, h.dir);
+  return offers.some(x => {
+    const at = x.g.position.clone().add(vec(0, 0.015, 0));
+    return offerIsOut(x) && r.distanceToPoint(at) < 0.035 && at.distanceTo(h.origin) < distance;
+  });
+};
 
 export const aimsAtThing = h => {
   const r = new THREE.Ray(h.origin, h.dir);

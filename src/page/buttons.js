@@ -3,10 +3,13 @@
 import { game, page } from '../state.js';
 import { smooth } from '../helpers.js';
 import { fitPicture } from '../scene.js';
+import { nest } from '../world/nest-catalog.js';
 import { menu } from '../menu/state.js';
 import { startAudio } from '../sound.js';
 import { panel } from '../panel.js';
 import { hunt } from '../games/night-hunt.js';
+import { cozy } from '../games/cozy-nest.js';
+import { visitor } from '../games/visitor.js';
 import { buttonBox, byId, HAS_MOUSE, noteLine } from './elements.js';
 import { describePicture, speech, usingButtons } from './speech.js';
 import { possibleActions } from './actions.js';
@@ -24,6 +27,16 @@ const NEXT_FOCUS = {
   keep: ['menu'],
   begin: ['warm'],
 };
+
+// in Cozy Nest: from a material back to the layer that was changed, and from there to what it is made of now
+const nextInNest = had =>
+  !/^nest-/.test(had)
+    ? null
+    : cozy.phase === 'edit'
+      ? ['nest-change-' + cozy.layer]
+      : cozy.phase === 'choose' && cozy.editing
+        ? ['nest-' + cozy.layer + '-' + nest[cozy.layer]]
+        : null;
 
 export function drawButtons() {
   const list = possibleActions();
@@ -67,6 +80,10 @@ function makePageButton(key) {
   b.type = 'button';
   b.dataset.key = key;
   b.append(document.createElement('span'), document.createElement('small'));
+  // a key that is held down chooses once, not again for every layer
+  b.onkeydown = e => {
+    if (e.repeat && e.key === 'Enter' && key.startsWith('nest-')) e.preventDefault();
+  };
   b.onclick = () => {
     if (!b.act || b.act.off || page.halted) return;
     startAudio();
@@ -90,7 +107,7 @@ function nameButton(b, a) {
 
 // old: the button that had the focus and goes away now
 function passFocusOn(old, had, keys, first) {
-  const to = (page.back ? ['menu'] : (NEXT_FOCUS[had] ?? [])).find(k => keys.has(k)) ?? first;
+  const to = (page.back ? ['menu'] : (nextInNest(had) ?? NEXT_FOCUS[had] ?? [])).find(k => keys.has(k)) ?? first;
   buttons.get(to).focus({ preventScroll: false });
   old.remove();
   buttons.delete(had);
@@ -154,6 +171,11 @@ export function updatePage(gone) {
     // the same words are on the page already
     if (speech.clear <= 0 && byId('live').textContent) {
       byId('live').textContent = '';
+    } else if (speech.clear <= 0 && visitor.news) {
+      // the first ladybug, when nothing else is being said
+      byId('live').textContent = visitor.news;
+      visitor.news = '';
+      speech.clear = 6;
     }
 }
 

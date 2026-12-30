@@ -14,6 +14,10 @@ import { leaveSign } from './world/buttons.js';
 import { earnHat, hats, putOn, takeOff } from './world/hats.js';
 import { branchSizes, gameBranches } from './world/branches.js';
 import { TAIL, toy } from './world/toy-mouse.js';
+import { nest, NEST_LAYERS, nestInWords } from './world/nest-catalog.js';
+import { nestLayerRoot } from './world/nest-layers.js';
+import { offers } from './world/nest-offers.js';
+import { ladybug, ladybugPath } from './world/ladybug.js';
 import { BELL_AT, bellCall, menu, SIGN_AT, stamps } from './menu/state.js';
 import { gaze, hands, headPos } from './input/hands.js';
 import { sfx } from './sound.js';
@@ -25,6 +29,7 @@ import { PREY } from './world/prey.js';
 import { GAMES, SOLO } from './menu/games.js';
 import { keepSign, menuSign, menuTree, signs, skipSign, sureSign } from './menu/sign-tree.js';
 import { bell } from './menu/bell.js';
+import { nestSigns } from './menu/nest-signs.js';
 import { panel, panelAt, panelHome } from './panel.js';
 import { oddities } from './input/believable.js';
 import { hatIsOut, nearToy } from './input/reach.js';
@@ -43,6 +48,8 @@ import { things } from './games/picking-up.js';
 import { seek } from './games/hide-and-seek.js';
 import { copycat } from './games/copycat.js';
 import { hunt, startHunt } from './games/night-hunt.js';
+import { cozy, placeMaterial } from './games/cozy-nest.js';
+import { visitor } from './games/visitor.js';
 import { PAGE_WORDS, pageWords } from './page/words.js';
 
 // The simulator tests look at the game through window.__owl. Nothing in the game itself uses it.
@@ -57,6 +64,17 @@ export function openToTests(stepGame) {
     call: bellCall,
     skip: skipSign,
     copy: copycat,
+    cozy,
+    nest,
+    nestInWords,
+    NEST_LAYERS,
+    offers,
+    nestSigns,
+    placeMaterial,
+    nestLayerRoot,
+    ladybug,
+    visitor,
+    ladybugPath,
     SOLO,
     rung: bellRung,
     get skipping() {

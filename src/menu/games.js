@@ -96,6 +96,32 @@ export const ICONS = {
       x.fill();
       x.restore();
     }),
+
+  // a nest, and a leaf that is on its way to it
+  nest: x => {
+    x.beginPath();
+    x.arc(0, 4, 32, 0, Math.PI);
+    x.fill();
+    x.lineWidth = 6;
+    x.lineCap = 'round';
+    [
+      [-40, 8, 40, 0],
+      [-38, -2, 38, 10],
+      [-30, 30, -38, 38],
+      [28, 32, 38, 38],
+    ].forEach(([a, b, c, d]) => {
+      x.beginPath();
+      x.moveTo(a, b);
+      x.lineTo(c, d);
+      x.stroke();
+    });
+    x.fillStyle = '#4f8f3f';
+    x.beginPath();
+    x.moveTo(-14, -8);
+    x.quadraticCurveTo(-20, -36, 18, -40);
+    x.quadraticCurveTo(18, -8, -14, -8);
+    x.fill();
+  },
   egg: x => {
     x.beginPath();
     x.moveTo(0, -36);
@@ -118,7 +144,7 @@ export const ICONS = {
 };
 
 // at: which side of the owl the sign is on, and how far down; away: for things that stay out until they are put away,
-// instead of a game to stop
+// instead of a game to stop; stop: what happens when a game is stopped, if it isn't the usual
 export const GAMES = [
   {
     id: 'dress',
@@ -164,13 +190,21 @@ export const GAMES = [
     color: 0xf7c9d4,
     about: n => 'Copy what ' + n + ' does. Can you remember all the moves?',
   },
+  {
+    id: 'nest',
+    at: [-1, 3],
+    title: 'Cozy Nest',
+    color: 0xe3cba4,
+    about: n => 'Make a nest with ' + n + '.',
+    stop: () => 'The nest stays the way it is.',
+  },
   { id: 'egg', title: 'New egg', color: 0xf1e2d0, about: () => 'Start over and hatch a new owl.' },
 ];
 
 export const STAMPED = GAMES.filter(x => x.at);
 
 // games that put everything else away
-export const SOLO = ['hunt', 'hide', 'stars', 'copy'];
+export const SOLO = ['hunt', 'hide', 'stars', 'copy', 'nest'];
 
 export const gameOf = id => GAMES.find(x => x.id === id);
 

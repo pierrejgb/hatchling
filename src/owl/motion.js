@@ -5,10 +5,11 @@ import { game } from '../state.js';
 import { clamp, rand, smooth, vec, wrapAngle } from '../helpers.js';
 import { renderer } from '../scene.js';
 import { beak, body, feet, head, lids, owlModel, smiles, tail, tufts, wings } from './model.js';
-import { headAt, owl } from './state.js';
+import { headAt, NO_CUE, owl } from './state.js';
 import { hoppers } from '../world/grasshoppers.js';
 import { hats } from '../world/hats.js';
 import { toy } from '../world/toy-mouse.js';
+import { offers } from '../world/nest-offers.js';
 import { menu } from '../menu/state.js';
 import { headPos } from '../input/hands.js';
 import { inNest, wayToPlayer } from './attention.js';
@@ -40,6 +41,7 @@ export function animateOwl(dt) {
   });
   moveHead(dt);
   moveFace(dt);
+  Object.assign(owl.cue, NO_CUE);
 }
 
 // Smooth flight: speed capped, slows near the target
@@ -95,6 +97,8 @@ function turnBody(speed, k, dt) {
     owl.face = Math.atan2(hunt.eye.x - owl.pos.x, hunt.eye.z - owl.pos.z);
   } else if (toy.mode === 'down' && !inNest()) {
     owl.face = Math.atan2(toy.to.x - owl.pos.x, toy.to.z - owl.pos.z);
+  } else if (owl.cue.face) {
+    owl.face = Math.atan2(owl.cue.face.x - owl.pos.x, owl.cue.face.z - owl.pos.z);
   } else if (
     owl.noticed ||
     owl.mime.on ||
@@ -109,10 +113,14 @@ function turnBody(speed, k, dt) {
 
   // two happy turns
   const spun = 1 - owl.dance / DANCE_SECONDS;
-  owlModel.rotation.y = owl.yaw + (owl.dance ? spun * spun * (3 - 2 * spun) * Math.PI * 4 : 0);
-  body.rotation.x += ((owl.flying ? 0.5 : 0) - body.rotation.x) * k * 1.5;
+  owlModel.rotation.y =
+    owl.yaw +
+    (owl.dance ? spun * spun * (3 - 2 * spun) * Math.PI * 4 : 0) +
+    owl.cue.wiggle * 0.16 * Math.sin(game.clock * 17);
+  body.rotation.x += ((owl.flying ? 0.5 : owl.cue.bow) - body.rotation.x) * k * (owl.cue.bow ? 2.5 : 1.5);
   const breathe = 1 + Math.sin(game.clock * 2.4) * 0.015;
-  body.scale.set(breathe, 2 - breathe, breathe);
+  const full = breathe + 0.07 * owl.cue.fluff;
+  body.scale.set(full, 2 - breathe, full);
 }
 
 function moveWings(dt) {
@@ -131,15 +139,16 @@ function moveWings(dt) {
   });
 }
 
-// Head follows a held grasshopper or hat, otherwise the player, as far as it can comfortably turn. Beyond that it
+// Head follows a held grasshopper, hat or bundle, otherwise the player, as far as it can comfortably turn. Beyond that it
 // looks ahead.
 function moveHead(dt) {
   owl.watch.lerp(headPos, 1 - Math.exp(-5 * dt)); // smoothed, so it doesn't nod along with every step
   const held =
     hoppers.find(b => b.by) ??
     hats.find(x => x.by) ??
+    offers.find(x => x.by) ??
     (['held', 'air', 'down'].includes(toy.mode) ? toy : menu.open && menu.over ? { g: { position: menu.look } } : null);
-  const aim = (hunt.eye ?? (held ? held.g.position : owl.watch))
+  const aim = (hunt.eye ?? owl.cue.look ?? (held ? held.g.position : owl.watch))
     .clone()
     .sub(headAt())
     .applyAxisAngle(vec(0, 1, 0), -owl.yaw);
@@ -158,9 +167,13 @@ function moveHead(dt) {
   } else {
     head.rotation.y += clamp((hy - head.rotation.y) * hk, -1.8 * dt, 1.8 * dt);
   }
-  head.rotation.x += (hp - body.rotation.x * 0.7 - head.rotation.x) * hk;
+
+  // when it bows, the beak goes where the body leans
+  head.rotation.x += ((owl.cue.bow > 0.05 ? 0 : hp - body.rotation.x * 0.7) - head.rotation.x) * hk;
   head.rotation.z +=
-    ((owl.mime.on ? owl.mime.tilt * 0.62 : Math.sin(game.clock * 0.8) > 0.75 && !held && !owl.still ? 0.35 : 0) -
+    ((owl.mime.on
+      ? owl.mime.tilt * 0.62
+      : owl.cue.tilt || (Math.sin(game.clock * 0.8) > 0.75 && !held && !owl.still && !owl.cue.look ? 0.35 : 0)) -
       head.rotation.z) *
     hk;
   owl.pet += (owl.petTo - owl.pet) * hk;
@@ -175,7 +188,7 @@ function moveFace(dt) {
   owl.blink -= dt;
   if (owl.blink < -0.13) owl.blink = rand(1.8, 4.5);
   lids.forEach(l => {
-    l.visible = owl.blink < 0 || owl.pet > 0.5 || owl.dance > 0;
+    l.visible = owl.blink < 0 || owl.pet > 0.5 || owl.dance > 0 || owl.cue.doze;
   });
   smiles.forEach(l => {
     l.visible = owl.pet > 0.5 || owl.dance > 0;

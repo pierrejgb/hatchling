@@ -4,16 +4,16 @@
 // that thing is made.
 export const game = {
   // Where the game is
-  // ready, warm, hatch, feed, grow, perch, stars, hide, copy, or finale (free play, once the owl is grown).
+  // ready, warm, hatch, feed, grow, perch, stars, hide, copy, nest, or finale (free play, once the owl is grown).
   // Change it with setStage()
   stage: 'ready',
   stageTime: 0, // seconds in this stage
   clock: 0, // seconds the game has been running
   grown: false, // the first time through is done, so there is a menu
-  activity: null, // what was chosen from the menu: 'dress', 'fetch', 'hunt', 'hide', 'stars', 'copy', or null
+  activity: null, // what was chosen from the menu: 'dress', 'fetch', 'hunt', 'hide', 'stars', 'copy', 'nest', or null
   nextActivity: null, // what begins as soon as the night window has closed
   activityTime: 0, // seconds this activity has been out
-  cheer: null, // what the sign says after a game: { title, text, t }
+  cheer: null, // what the sign says after a game: { title, text, t }. quiet: news waits for it
   idle: 0, // seconds nobody has done anything
   bothRaised: 0, // seconds both hands have been raised and pinching: the shortcut to restart
 

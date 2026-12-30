@@ -74,11 +74,11 @@ export function fuse(group) {
 }
 
 // a thin tapered rod between two points
-export function limb(parent, from, to, r1, r2, m) {
+export function limb(parent, from, to, r1, r2, m, sides = 8) {
   const a = vec(...from);
   const b = vec(...to);
   const o = mesh(
-    new THREE.CylinderGeometry(r2, r1, a.distanceTo(b), 8),
+    new THREE.CylinderGeometry(r2, r1, a.distanceTo(b), sides),
     m,
     parent,
     a.clone().add(b).multiplyScalar(0.5).toArray(),

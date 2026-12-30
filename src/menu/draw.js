@@ -25,7 +25,7 @@ const fitLabel = (x, text, cx, cy, width, size) => {
 export function drawSign(b) {
   const id = b.game?.id;
   const playing = id && id === game.activity;
-  const key = [b.title, playing, menu.inked.has(id), id === 'dress' && hats.some(y => y.isNew)].join();
+  const key = [b.title, playing, menu.inked.has(id), id === 'dress' && hats.some(y => y.isNew), b.sub].join();
   if (key === b.key) return;
   b.key = key;
   b.label.draw((x, w, h) => {
@@ -33,6 +33,12 @@ export function drawSign(b) {
     x.textBaseline = 'middle';
     if (b.game) {
       drawGame(x, b, playing, w, h);
+    } else if (b.sub) {
+      x.textAlign = 'center';
+      x.font = `700 66px ${FONT}`;
+      x.fillText(b.title, w / 2, h * 0.36 + 4, w - 40);
+      x.globalAlpha = 0.8;
+      fitLabel(x, b.sub, w / 2, h * 0.72, w - 40, 50);
     } else {
       x.textAlign = 'center';
       fitLabel(x, b.title, w / 2, h / 2 + 4, w - 50, b.title.length > 6 ? 94 : 150);

@@ -6,7 +6,7 @@ import { root } from '../scene.js';
 import { ball, fuse, mat, mesh } from '../shapes.js';
 import { grain, ridged, roll, tile } from './textures.js';
 
-const stump = new THREE.Group();
+export const stump = new THREE.Group();
 root.add(stump);
 
 // the roots end just inside the circle that the owl flies around, see animateOwl

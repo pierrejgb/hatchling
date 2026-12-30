@@ -25,10 +25,11 @@ import { endSeek, seek, setSeekPhase, startHide } from './hide-and-seek.js';
 import { startCopycat, stopMime } from './copycat.js';
 import { hunt, setHuntPhase, startHunt } from './night-hunt.js';
 import { animateNight } from './night-scene.js';
+import { endNest, forgetNest, startNest } from './cozy-nest.js';
 import { greet } from '../page/start-page.js';
 
 // Starting and stopping activities. activity: what is out right now ('dress', 'fetch', 'hunt', 'hide', 'stars',
-// 'copy'), or null
+// 'copy', 'nest'), or null
 
 // the night window has to close first
 export function playGame(id) {
@@ -59,6 +60,8 @@ export function beginGame(id) {
     game.caught = 0;
   } else if (id === 'copy') {
     startCopycat();
+  } else if (id === 'nest') {
+    startNest();
   }
 }
 
@@ -77,6 +80,7 @@ export function stopGame() {
     game.stars.forEach(s => root.remove(s.m));
     game.stars = [];
     if (game.stage === 'hide') endSeek();
+    if (game.stage === 'nest') endNest();
     setStage('finale');
     game.stageTime = 20;
   }
@@ -143,6 +147,7 @@ function resetGames() {
   hangPanel(NEST_SIGN, 0, 1);
   panel.scale.setScalar(1);
   endSeek();
+  forgetNest();
   trees.forEach(t => {
     t.size = 0;
   });

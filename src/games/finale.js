@@ -56,7 +56,7 @@ function betweenGames(frame) {
     return;
   }
   const pal = freePlay(dt, hs);
-  const now = game.newHats[0];
+  const now = game.cheer?.quiet ? null : game.newHats[0]; // a quiet ending comes first
   const carried = hats.find(x => x.by);
   if (carried) {
     guide(wearingSpot(carried), 0.8);

@@ -10,6 +10,7 @@ import { leaveSign } from '../world/buttons.js';
 import { hats } from '../world/hats.js';
 import { branchSizes } from '../world/branches.js';
 import { toy } from '../world/toy-mouse.js';
+import { layerOf, materialOf, nest, NEST_LAYERS } from '../world/nest-catalog.js';
 import { BELL_AT, bellCall, menu, stamps } from '../menu/state.js';
 import { hands, MOUSE } from '../input/hands.js';
 import { sfx } from '../sound.js';
@@ -25,6 +26,7 @@ import { seek } from '../games/hide-and-seek.js';
 import { copycat } from '../games/copycat.js';
 import { hunt } from '../games/night-hunt.js';
 import { sendOwl } from '../games/night-hunt-phases.js';
+import { backToEditor, changeLayer, cozy, finishEditing, placeMaterial } from '../games/cozy-nest.js';
 import { hidingTree, rustlingSpot, SPOT_NAMES, TREE_NAMES } from './words.js';
 import { addJob, feedGrasshopper, holdHand, MOVES_AT, pressSign, tossToyTo, wearHat } from './jobs.js';
 
@@ -47,6 +49,7 @@ const STAGE_ACTIONS = {
   stars: starActions,
   hide: seekActions,
   copy: copyActions,
+  nest: nestActions,
   finale: add => {
     if (hunt.phase) huntActions(add);
     else if (game.grown) freeActions(add);
@@ -210,6 +213,36 @@ function copyActions(add) {
         !['intro', 'turn', 'together'].includes(copycat.phase),
       ),
     );
+  }
+  addMenu(add);
+}
+
+// The same list as the bundles and the signs in the room. One press does it all, and one that was meant for the buttons
+// before these does nothing.
+function nestActions(add) {
+  if (cozy.phase === 'choose') {
+    const layer = layerOf(cozy.layer);
+    layer.materials.forEach(m =>
+      add(
+        'nest-' + layer.id + '-' + m.id,
+        'Use ' + m.title.toLowerCase(),
+        () => cozy.t > 0.35 && placeMaterial(layer.id, m.id),
+        false,
+        nest[layer.id] === m.id ? 'In the nest now.' : '',
+      ),
+    );
+    if (cozy.editing) add('nest-back', 'Back', () => backToEditor(), false, 'Keep the nest the way it is.');
+  } else if (cozy.phase === 'edit') {
+    NEST_LAYERS.forEach(l =>
+      add(
+        'nest-change-' + l.id,
+        l.change,
+        () => changeLayer(l.id),
+        false,
+        'Now: ' + materialOf(l.id, nest[l.id]).title.toLowerCase() + '.',
+      ),
+    );
+    add('nest-done', 'Done', () => finishEditing());
   }
   addMenu(add);
 }

@@ -80,6 +80,29 @@ export const PAGE_WORDS = {
   fetch: { buttons: 'Where will you toss the toy mouse?' },
   toss: { buttons: 'Here it goes!' },
   again: { buttons: 'Toss the mouse again?' },
+
+  // what was just added, what the owl did with it, and what comes next: in one go
+  'nest-choose': {
+    buttons: (v, first) =>
+      v.busy
+        ? undefined
+        : v.now
+          ? 'Now: ' + v.now + '. Choose a material to change it.'
+          : (v.tucked || v.layer.ask(first)) + (v.tucked || v.step === 2 ? ' Choose a material to add it.' : ''),
+    aloud: (v, first) => [
+      v.step ? v.layer.title : v.layer.change,
+      v.step
+        ? (v.added ? v.added + ' ' : '') + 'Step ' + v.step + ' of 3. Choose ' + v.names + '.'
+        : 'Now: ' + v.now + '. Choose ' + v.names + '.',
+    ],
+  },
+  'nest-edit': {
+    buttons: 'What would you like to change?',
+    aloud: v => ['Cozy Nest', (v.added ? v.added + ' ' : '') + 'What would you like to change?'],
+  },
+  'nest-settled': {
+    aloud: (v, first) => ['Home sweet home', (v.added ? v.added + ' ' : '') + first + ' is resting in ' + v.nest + '.'],
+  },
 };
 
 // Returns [title, text, what a screen reader says]. seen: can the buttons be seen? click: is there a mouse?

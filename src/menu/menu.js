@@ -30,7 +30,7 @@ const suggestedGame = () =>
     : (STAMPED.find(x => !stamps.has(x.id) && x.id !== game.activity) ?? null);
 
 // what choosing the activity that is out right now does
-export const stopText = (game, first) => game.away?.(first) ?? first + ' comes back to the nest.';
+export const stopText = (game, first) => (game.away ?? game.stop)?.(first) ?? first + ' comes back to the nest.';
 
 // one rule for the painted sign and the button: until the egg hatches
 export const canSkip = () => !game.grown && (game.stage === 'ready' || game.stage === 'warm');

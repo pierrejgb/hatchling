@@ -9,8 +9,10 @@ import { branches, keepSign, menuSign, menuTree, signs, skipSign, sureSign, twig
 import { animateBell, bell } from './bell.js';
 import { animateWorm } from './worm.js';
 import { drawSign } from './draw.js';
+import { animateNestSigns, helpSign } from './nest-signs.js';
 import { canSkip } from './menu.js';
 import { hunt } from '../games/night-hunt.js';
+import { nestSignsOut } from '../games/cozy-nest.js';
 
 export function animateMenu(dt) {
   const side = menu.open ? menu.side : 0;
@@ -19,9 +21,11 @@ export function animateMenu(dt) {
   // to face another way, everything folds up, turns and grows again
   const hides = moves && !menu.u;
   const egging = canSkip();
-  growTwigs(hides, egging, dt);
+  const nestNow = nestSignsOut();
+  growTwigs(hides, egging, nestNow.includes(helpSign), dt);
   if (hides && Math.max(menu.size, menu.left) < 0.04) menuTree.rotation.y = side;
   animateBellSign(dt);
+  animateNestSigns(menu.left > 0.75 ? nestNow : nestNow.filter(b => b !== helpSign), dt);
   skipSign.out = game.grown ? 0 : menu.size;
   skipSign.g.visible = !game.grown;
   skipSign.g.scale.setScalar(1 + skipSign.lit * 0.12);
@@ -43,10 +47,11 @@ export function animateMenu(dt) {
 const bellNeeded = () =>
   !menu.open && !game.paused && (game.stage === 'perch' || (game.grown && game.stage === 'finale' && !hunt.phase));
 
-function growTwigs(hides, egging, dt) {
+// helping: the sign for the owl's help hangs where the bell is at other times
+function growTwigs(hides, egging, helping, dt) {
   const ease = 1 - Math.exp((hides ? -16 : -5) * dt);
   menu.size += (((game.grown || egging) && !hides ? 1 : 0) - menu.size) * ease;
-  menu.left += (((bellNeeded() || (game.grown && menu.open)) && !hides ? 1 : 0) - menu.left) * ease;
+  menu.left += (((bellNeeded() || helping || (game.grown && menu.open)) && !hides ? 1 : 0) - menu.left) * ease;
 }
 
 function animateBellSign(dt) {
@@ -77,8 +82,9 @@ function growSigns(e) {
   branches.forEach(x => growBranch(x, e));
   growBranch(twigs[0], menu.left);
   growBranch(twigs[1], menu.size);
-  twigs[0].strings.visible = e > 0.02;
-  twigs[0].strings.scale.setScalar(Math.max(0.001, e));
+  const strings = Math.max(e, helpSign.out);
+  twigs[0].strings.visible = strings > 0.02;
+  twigs[0].strings.scale.setScalar(Math.max(0.001, strings));
   twigs.forEach(({ hook }, i) => {
     hook.rotation.z = Math.sin(game.clock * 1.3 + i * 2) * 0.025;
   });

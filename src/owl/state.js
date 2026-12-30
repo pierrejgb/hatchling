@@ -4,6 +4,10 @@ import { vec } from '../helpers.js';
 import { root } from '../scene.js';
 import { beak } from './model.js';
 
+// face, look: a place its body or its head turns to, bow: how far it leans forward, tilt: of its head, doze: eyes closed,
+// fluff: its feathers, wiggle: how much it shuffles
+export const NO_CUE = { face: null, look: null, bow: 0, tilt: 0, doze: false, fluff: 0, wiggle: 0 };
+
 // The owl: where it is, where it wants to go, and what it is doing. Values that end in To are what the one before is on
 // its way to.
 export const owl = {
@@ -39,6 +43,9 @@ export const owl = {
     wing: 0, // which one is up
     spin: 0, // how far the head is turned around
   },
+  // What a game or a visitor wants it to do in this frame. It has to be said again in every frame, so a pose is never
+  // left over
+  cue: { ...NO_CUE },
 };
 
 export const headAt = () => owl.pos.clone().add(vec(0, 0.115 * owl.size, 0));

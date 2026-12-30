@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { page } from '../state.js';
 import { onPage, renderer } from '../scene.js';
+import { dropOffers } from '../world/nest-offers.js';
 import { hands, MOUSE } from './hands.js';
 import { startAudio } from '../sound.js';
 import { pilot, pilotOff } from './pilot.js';
@@ -34,6 +35,7 @@ const setMouse = e => {
 export function dropPress() {
   const { id } = finger;
   finger.id = finger.tap = finger.from = null;
+  dropOffers(hands[MOUSE]);
   if (id !== null && canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
   if (!pilot.now) liftMouse();
 }

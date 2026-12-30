@@ -12,7 +12,8 @@
 //   page          playing on the page: buttons, captions as text, and the start page
 //
 // Every part keeps its own state in one object: owl (owl/state.js), menu (menu/state.js), hands (input/hands.js), toy
-// (world/toy-mouse.js), hunt (games/night-hunt.js), seek (games/hide-and-seek.js) and copycat (games/copycat.js).
+// (world/toy-mouse.js), hunt (games/night-hunt.js), seek (games/hide-and-seek.js), copycat (games/copycat.js), nest
+// (world/nest-catalog.js), cozy (games/cozy-nest.js) and visitor (games/visitor.js).
 // Places are in meters, seen from the nest; dt is always the time since the last frame, in seconds.
 //
 // The files below load in this order, except that a file waits for the ones that it needs. Many of them build a part of
@@ -40,6 +41,13 @@ import './src/world/glasses-and-bows.js';
 import './src/world/branches.js';
 import './src/world/toy-mouse.js';
 
+// What the owl's nest can be made of, and its visitor
+import './src/world/nest-catalog.js';
+import './src/world/nest-shapes.js';
+import './src/world/nest-layers.js';
+import './src/world/nest-offers.js';
+import './src/world/ladybug.js';
+
 // The state of the menu and the hands, and sounds
 import './src/menu/state.js';
 import { hands } from './src/input/hands.js';
@@ -61,6 +69,7 @@ import './src/menu/sign-tree.js';
 import './src/menu/bell.js';
 import './src/menu/worm.js';
 import './src/menu/draw.js';
+import './src/menu/nest-signs.js';
 import './src/panel.js';
 
 // Hands, controllers, mouse and touch
@@ -107,6 +116,10 @@ import './src/games/copycat.js';
 import './src/games/night-hunt.js';
 import './src/games/night-hunt-phases.js';
 import { animateLeaveSign, animateNight } from './src/games/night-scene.js';
+import { animateNest } from './src/games/cozy-nest.js';
+import './src/games/cozy-nest-owl.js';
+import './src/games/cozy-nest-words.js';
+import { animateVisitor } from './src/games/visitor.js';
 
 // Playing on the page
 import { byId, startPage } from './src/page/elements.js';
@@ -145,7 +158,9 @@ const stepGame = dt => {
     updateGame(dt);
   }
 
+  animateVisitor(dt);
   animateOwl(dt);
+  animateNest(dt);
   animateTrees(dt);
   animateHats(dt);
   animateMenu(dt);

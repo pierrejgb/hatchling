@@ -19,7 +19,7 @@ export function sayWhatHappens(talk) {
     caption('A new hat!', now.hat.prize.won(first) + (game.activity === 'dress' ? '' : ' Look in the menu.'), 5);
   } else if (FETCH_WORDS[pal]) FETCH_WORDS[pal](talk);
   else if (game.cheer) {
-    caption(game.cheer.title, game.cheer.text, 5);
+    caption(game.cheer.title, game.cheer.text, 5, 5, game.cheer.step);
   } else if (OWL_WORDS[pal]) OWL_WORDS[pal](talk);
   else sayWhatNext(talk);
 }

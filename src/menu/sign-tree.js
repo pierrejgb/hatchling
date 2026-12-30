@@ -13,11 +13,11 @@ import { gameOf, GAMES } from './games.js';
 export const menuTree = new THREE.Group();
 root.add(menuTree);
 menuTree.visible = false;
-const SIGN_SIZE = [0.168, 0.062];
+export const SIGN_SIZE = [0.168, 0.062];
 const HANGING_SIZE = [0.116, 0.046]; // signs on the branches, and the two that hang from twigs
 
 // a painted board that can be pressed. shine, bright: how it lights up when it is pointed at
-function makeSign(parent, p, turn, [w, h], game, color, title = game.title, [shine, bright] = [0xffa63d, 1]) {
+export function makeSign(parent, p, turn, [w, h], game, color, title = game.title, [shine, bright] = [0xffa63d, 1]) {
   const g = new THREE.Group();
   const cap = new THREE.Group();
   const face = mat(color, { roughness: 0.55, emissive: shine, emissiveIntensity: 0 });
@@ -41,11 +41,20 @@ function makeSign(parent, p, turn, [w, h], game, color, title = game.title, [shi
   );
 }
 
-// where a sign goes, and how it is turned
-const placeOnBranch = (s, i) => [
-  [s * 0.232, 0.195 - i * 0.076, 0.028 + i * 0.014],
-  [-0.22 - i * 0.07, -s * 0.3, s * [0.03, -0.025, 0.02][i]],
+// where a sign goes, and how it is turned. Three rows from the top down, and a fourth one above them
+const ROWS = [
+  { down: 0, tilt: 0.03 },
+  { down: 1, tilt: -0.025 },
+  { down: 2, tilt: 0.02 },
+  { down: -1, tilt: -0.02 },
 ];
+export const placeOnBranch = (s, i) => {
+  const { down, tilt } = ROWS[i];
+  return [
+    [s * 0.232, 0.195 - down * 0.076, 0.028 + down * 0.014],
+    [-0.22 - down * 0.07, -s * 0.3, s * tilt],
+  ];
+};
 
 export const [branches, twigs] = [
   [
@@ -85,6 +94,14 @@ export const [branches, twigs] = [
           ]
       ).map(([x, y, z, r]) => [s * x, y, z, s * r]),
     );
+    if (!k && s < 0) {
+      // the left one goes on to the fourth sign
+      limb(g, at[5], [-0.262, 0.316, -0.032], 0.0045, 0.003, wood);
+      addLeaves(g, [
+        [-0.272, 0.32, -0.03, -0.5],
+        [-0.252, 0.314, -0.026, 0.7],
+      ]);
+    }
     if (!k) {
       [
         [at[4], [0.142, 0.144, 0.002]],
@@ -123,7 +140,7 @@ export const [branches, twigs] = [
   }),
 );
 
-const makeHangingSign = (k, ...a) =>
+export const makeHangingSign = (k, ...a) =>
   makeSign(twigs[k].hook, [0, -0.069, 0.018], [-0.45, k ? -0.25 : 0.25, 0], HANGING_SIZE, ...a);
 export const signs = GAMES.map(x =>
   x.at ? makeSign(menuTree, ...placeOnBranch(...x.at), SIGN_SIZE, x, x.color) : makeHangingSign(0, x, x.color),

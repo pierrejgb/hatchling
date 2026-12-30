@@ -12,7 +12,7 @@ Hatch and raise your own little owl in mixed reality. Hatchling is a short, cozy
 2. Allow access to your room and hands if the browser asks.
 3. Follow the captions to warm the egg, feed the owlet and teach it to land on your hand.
 
-The first playthrough takes 3 to 4 minutes. After that, a menu on the tree offers dress up, fetch, a night hunt, hide and seek, stars and Copycat.
+The first playthrough takes 3 to 4 minutes. After that, a menu on the tree offers dress up, fetch, a night hunt, hide and seek, stars, Copycat and Cozy Nest, where you build a nest together.
 
 - Play with bare hands or controllers, seated or standing. One hand is enough.
 - There are no accounts, and nothing is saved on the headset.

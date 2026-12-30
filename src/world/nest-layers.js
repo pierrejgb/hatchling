@@ -1,0 +1,433 @@
+// The nest that the player and the owl make together: the layers on top of the plain nest, a faint picture of the layer
+// that is about to go on, and the marks that show where it goes.
+
+import * as THREE from 'three';
+import { page } from '../state.js';
+import { clamp, smooth, vec } from '../helpers.js';
+import { root } from '../scene.js';
+import { bead, fuse, mat, mesh, tinyBead } from '../shapes.js';
+import { butter, cloth, leafGreen, petal } from './hats.js';
+import { nest } from './nest-catalog.js';
+import { blade, bloom, forkedTwig, mapleBlade, nestDice, onCircle, put, stalk, strip, TAPERED } from './nest-shapes.js';
+
+const TWIG_BROWN = [0x6b4a34, 0xa87c50, 0xcaa06c].map(c => mat(c));
+const VINE = [0x5f9a4a, 0x86b957].map(c => mat(c));
+const WILLOW = [0xfdf0cd, 0xf3deaa, 0xe6cb90].map(c => mat(c));
+const MOSS = [0x6f9a3c, 0x87b04b, 0x5a8436].map(c => mat(c));
+const GOLDEN = [0xe9b23a, 0xf4cb5c, 0xcf8f2b].map(c => mat(c));
+const DOWN = [0xfaf5ea, 0xdfe3ec, 0xc3ccdb].map(c => mat(c));
+const QUILL = mat(0xa9a08f);
+const LILAC = mat(0xb49be0);
+const BERRY = [0x46509e, 0x5b68bd].map(c => mat(c));
+const DEEP_GREEN = mat(0x3f7a45);
+const AUTUMN = [0xc9472d, 0xe27a2c, 0xa8362b].map(c => mat(c));
+
+const ROUND = Math.PI * 2;
+export const RIM_TIP = vec(...onCircle(2, 0.102, 0.028)); // the loose end that the owl tucks in, on its side of the nest
+const TRIM_TURN = -0.35; // the decorations are at the front, a little to the left
+export const TRIM_AT = vec(...onCircle(TRIM_TURN, 0.112, 0.035));
+
+// Every material is built onCircle the middle of the nest. tip: the one small part that the owl moves, built onCircle the
+// place where it is fixed (at), and how far it is turned before the owl has set it right (tilt)
+const BUILDERS = {
+  twigs: { make: weaveTwigs, at: RIM_TIP, tilt: [-0.9, 0, 0.3], tip: twigTip },
+  vines: { make: weaveVines, at: RIM_TIP, tilt: [-0.8, 0.3, 0.5], tip: vineTip },
+  willow: { make: weaveWillow, at: RIM_TIP, tilt: [0, 0.5, 0.35], tip: willowTip },
+  moss: { make: layMoss },
+  leaves: { make: layLeaves, at: vec(...onCircle(0.85, 0.05, 0.014)), tilt: [-0.7, 0.5, 0], tip: looseLeaf },
+  feathers: { make: layFeathers, at: vec(...onCircle(1.6, 0.098, 0.037)), tilt: [0, 0, 0], tip: looseFeather },
+  flowers: { make: setFlowers, at: vec(...onCircle(-0.3, 0.108, 0.02)), tilt: [0.75, 0, 0.5], tip: tallFlower },
+  berries: { make: setBerries, at: vec(...onCircle(-0.2, 0.112, 0.03)), tilt: [0.4, 0, 0], tip: berrySprig },
+  maple: { make: setMaple, at: vec(...onCircle(-0.3, 0.106, 0.028)), tilt: [0.3, 1.3, 0.4], tip: turnedLeaf },
+};
+
+function weaveTwigs(g) {
+  const dice = nestDice(41);
+  for (let i = 0; i < 15; i++) {
+    const a = (i / 15) * ROUND + dice(-0.12, 0.12);
+    const [x, y, z] = onCircle(a, dice(0.096, 0.109), dice(0.004, 0.024) - backDip(a));
+    const way = a + Math.PI / 2 + dice(-0.38, 0.38);
+    const half = dice(0.036, 0.048);
+    const rise = dice(-0.012, 0.013);
+    const end = s => [x + Math.sin(way) * half * s, y + rise * s, z + Math.cos(way) * half * s];
+    forkedTwig(g, end(-1), end(1), onCircle(a, dice(0.008, 0.017), dice(0.008, 0.017)), TWIG_BROWN[i % 3], 0.0042);
+  }
+}
+
+// lower at the back, where the owl's tail is
+const backDip = a => 0.012 * Math.exp(-(((a - Math.PI) / 0.4) ** 2));
+
+function twigTip(g) {
+  forkedTwig(g, [0, 0, 0], [-0.034, 0.004, 0.022], [0.006, 0.013, 0.004], TWIG_BROWN[2], 0.0038);
+}
+
+// two strands that wind onCircle each other
+function weaveVines(g) {
+  [0, 1].forEach(k => {
+    const points = Array.from({ length: 48 }, (_, i) => {
+      const a = (i / 48) * ROUND;
+      const turn = a * 7 + k * Math.PI;
+      return onCircle(a, 0.102 + 0.0105 * Math.sin(turn), 0.014 + 0.0125 * Math.cos(turn) - backDip(a));
+    });
+    stalk(g, points, 0.0036, VINE[k], true, 96);
+  });
+  const dice = nestDice(7);
+  const leaf = blade(0.017, 0.0135, { curl: 0.002, rows: 3 });
+  for (let i = 0; i < 13; i++) {
+    const a = (i / 13) * ROUND + dice(-0.15, 0.15);
+    put(g, leaf, i % 2 ? leafGreen : VINE[1], onCircle(a, 0.106, 0.021 - backDip(a)), [a + dice(-1, 1), -0.5, 0]);
+  }
+
+  // loops that stand out from the rim
+  [-1.35, 0.75, 1.5, 2.8, 4].forEach(a => stalk(g, loop(a, 0.0125), 0.0026, VINE[1], true, 20));
+}
+
+const loop = (a, r) =>
+  Array.from({ length: 8 }, (_, i) => {
+    const b = (i / 8) * ROUND;
+    return onCircle(a + (Math.cos(b) * r) / 0.11, 0.112 + 0.003 * Math.sin(b), 0.026 + r * Math.sin(b) - backDip(a));
+  });
+
+const curl = (size, turns = 1.6) =>
+  Array.from({ length: 16 }, (_, i) => {
+    const u = i / 15;
+    const b = u * turns * ROUND;
+    const r = size * (1 - 0.75 * u);
+    return [-u * 0.004, size + size * 0.9 * u - Math.cos(b) * r, Math.sin(b) * r];
+  });
+
+function vineTip(g) {
+  stalk(g, curl(0.0115), 0.0024, VINE[1], false, 30);
+}
+
+function weaveWillow(g) {
+  for (let i = 0; i < 8; i++) {
+    const from = (i / 8) * ROUND + 0.1;
+    const path = u => {
+      const a = from + u * 1.75;
+      const inOut = Math.sin(u * Math.PI * 3 + i * Math.PI);
+      return onCircle(a, 0.107 + 0.0055 * inOut, 0.001 + 0.018 * Math.sin(Math.PI * u) + (i % 2) * 0.01 - backDip(a));
+    };
+    strip(path, 0.0155, 0.0018, 12, -0.35).forEach(s => mesh(s, WILLOW[i % 3], g));
+  }
+}
+
+function willowTip(g) {
+  const path = u => [-0.044 * u, 0.004 + 0.012 * Math.sin(Math.PI * u), 0.03 * u + 0.0001];
+  strip(path, 0.0135, 0.0018, 8).forEach(s => mesh(s, WILLOW[0], g));
+}
+
+function layMoss(g) {
+  const dice = nestDice(19);
+  mesh(bead, MOSS[2], g, [0, -0.017, 0], [0.056, 0.011, 0.056]);
+  [
+    [0.028, 7, -0.013],
+    [0.05, 10, -0.007],
+    [0.068, 15, 0.003],
+    [0.084, 19, 0.0095],
+  ].forEach(([r, n, y], ring) => {
+    for (let i = 0; i < n; i++) {
+      const s = dice(0.0105, 0.0155);
+      const a = ((i + ring / 2) / n) * ROUND + dice(-0.08, 0.08);
+      mesh(tinyBead, MOSS[Math.floor(dice(0, 3))], g, onCircle(a, r + dice(-0.004, 0.006), y + dice(-0.002, 0.004)), [
+        s,
+        s * dice(0.62, 0.9),
+        s,
+      ]);
+    }
+  });
+}
+
+const goldenLeaf = blade(0.036, 0.0185, { curl: 0.004 });
+
+function layLeaves(g) {
+  const dice = nestDice(23);
+  mesh(bead, GOLDEN[2], g, [0, -0.018, 0], [0.056, 0.01, 0.056]);
+  [
+    [0.004, 7, -0.009, -0.03],
+    [0.032, 13, -0.004, -0.2],
+    [0.052, 17, 0.007, -0.22],
+  ].forEach(([r, n, y, pitch], ring) => {
+    for (let i = 0; i < n; i++) {
+      const a = ((i + ring / 2) / n) * ROUND + dice(-0.08, 0.08);
+      put(
+        g,
+        goldenLeaf,
+        GOLDEN[Math.floor(dice(0, 3))],
+        onCircle(a, r + dice(-0.003, 0.003), y + dice(0, 0.003)),
+        [a + dice(-0.3, 0.3), pitch + dice(-0.12, 0.08), dice(-0.3, 0.3)],
+        dice(0.9, 1.12),
+      );
+    }
+  });
+}
+
+function looseLeaf(g) {
+  put(g, goldenLeaf, GOLDEN[1], [0, 0, 0], [0.85, -0.25, 0], 1.1);
+}
+
+const plume = blade(0.05, 0.019, { curl: 0.017, ridge: 0.08, rows: 7, wide: TAPERED });
+const shaft = blade(0.047, 0.0012, { curl: 0.0152, ridge: 0.6, rows: 7 });
+
+function downyFeather(g, m, p, turn, s = 1) {
+  put(g, plume, m, p, turn, s);
+  put(g, shaft, QUILL, [p[0], p[1] + 0.0007, p[2]], turn, s);
+}
+
+function layFeathers(g) {
+  const dice = nestDice(31);
+  mesh(bead, DOWN[1], g, [0, -0.018, 0], [0.055, 0.01, 0.055]);
+  [
+    [0.003, 6, -0.009],
+    [0.026, 13, -0.004],
+    [0.043, 18, 0.004],
+  ].forEach(([r, n, y], ring) => {
+    for (let i = 0; i < n; i++) {
+      const a = ((i + ring / 2) / n) * ROUND + dice(-0.09, 0.09);
+      const turn = [a + dice(-0.35, 0.35), dice(-0.12, 0.02), dice(-0.35, 0.35)];
+      downyFeather(g, DOWN[Math.floor(dice(0, 3))], onCircle(a, r, y + dice(0, 0.003)), turn, dice(0.88, 1.1));
+    }
+  });
+}
+
+function looseFeather(g) {
+  downyFeather(g, DOWN[0], [0, 0, -0.02], [-0.5, -0.05, 0.25], 0.95);
+}
+
+function setFlowers(g) {
+  const at = [
+    [-0.78, 0.111, 0.031, 1, cloth],
+    [-0.54, 0.119, 0.038, 1.15, petal],
+    [-0.05, 0.118, 0.036, 1.1, cloth],
+    [0.16, 0.111, 0.029, 0.9, LILAC],
+  ];
+  at.forEach(([a, r, y, s, m]) => {
+    stalk(
+      g,
+      [onCircle(a + 0.12, 0.094, 0.008), onCircle(a + 0.06, r - 0.004, y - 0.012), onCircle(a, r, y)],
+      0.0014,
+      VINE[0],
+    );
+    bloom(g, onCircle(a, r, y), [a, 0.75], m, butter, s);
+  });
+  const leaf = blade(0.02, 0.009, { curl: 0.003, rows: 3 });
+  [-0.95, -0.66, -0.42, -0.16, 0.06, 0.3].forEach((a, i) =>
+    put(g, leaf, i % 2 ? leafGreen : DEEP_GREEN, onCircle(a, 0.104, 0.02), [a + (i % 2 ? 0.5 : -0.5), -0.15, 0]),
+  );
+}
+
+function tallFlower(g) {
+  stalk(
+    g,
+    [
+      [0, 0, 0],
+      [0.001, 0.014, 0.004],
+      [0, 0.026, 0.009],
+    ],
+    0.0015,
+    VINE[0],
+  );
+  bloom(g, [0, 0.026, 0.009], [-0.3, 0.7], LILAC, butter, 1.3);
+}
+
+// berries hang together in rounded clusters
+function berryCluster(g, [x, y, z], s = 1) {
+  [
+    [0, 0, 0],
+    [0.0085, 0.001, 0.002],
+    [-0.0082, 0.0015, 0.0025],
+    [0.004, 0.0075, 0.001],
+    [-0.0045, 0.0078, 0.0015],
+    [0.0005, 0.002, 0.0085],
+  ].forEach(([a, b, c], i) => {
+    const r = (0.0056 + (i % 3) * 0.0005) * s;
+    mesh(bead, BERRY[i % 2], g, [x + a * s, y + b * s, z + c * s], [r, r, r]);
+  });
+}
+
+function setBerries(g) {
+  const path = [-1, -0.8, -0.6, -0.4, -0.2].map((a, i) => onCircle(a, 0.108 + 0.004 * Math.sin(i * 1.6), 0.026));
+  stalk(g, path, 0.0021, TWIG_BROWN[0]);
+  [-0.88, -0.52].forEach((a, i) => berryCluster(g, onCircle(a, 0.116, 0.03), i ? 1.12 : 0.95));
+  const leaf = blade(0.026, 0.0135, { curl: 0.004, rows: 4 });
+  [-0.98, -0.7, -0.34].forEach((a, i) =>
+    put(g, leaf, DEEP_GREEN, onCircle(a, 0.107, 0.03), [a + (i - 1) * 0.8, -0.35, 0]),
+  );
+}
+
+function berrySprig(g) {
+  stalk(
+    g,
+    [
+      [0, 0, 0],
+      [0.012, 0.007, -0.001],
+      [0.023, 0.007, 0.001],
+    ],
+    0.0018,
+    TWIG_BROWN[0],
+  );
+  berryCluster(g, [0.026, 0.005, 0.003], 1.1);
+  put(g, blade(0.022, 0.012, { curl: 0.004, rows: 4 }), DEEP_GREEN, [0.01, 0.006, 0], [0.2, -0.4, 0]);
+}
+
+const mapleLeaf = mapleBlade(0.041);
+
+function setMaple(g) {
+  [
+    [-0.98, 0.1, 0.022, 0.9],
+    [-0.72, 0.106, 0.031, 1.05],
+    [-0.5, 0.099, 0.024, 0.95],
+    [-0.08, 0.102, 0.024, 1],
+    [0.18, 0.1, 0.026, 0.9],
+  ].forEach(([a, r, y, s], i) =>
+    put(g, mapleLeaf, AUTUMN[i % 3], onCircle(a, r, y), [a + (i % 2 ? 0.25 : -0.2), 0.3, 0], s),
+  );
+}
+
+function turnedLeaf(g) {
+  stalk(
+    g,
+    [
+      [0, -0.004, -0.004],
+      [0, 0.003, 0],
+      [0, 0.007, 0.004],
+    ],
+    0.0013,
+    AUTUMN[2],
+  );
+  put(g, mapleLeaf, AUTUMN[1], [0, 0.006, 0.002], [-0.3, 0.1, 0], 1.15);
+}
+
+/* The layers in the nest */
+
+export const nestLayerRoot = new THREE.Group();
+root.add(nestLayerRoot);
+
+// layer: one of NEST_LAYERS. u: how far it has come out, wait: seconds until it does, tilt: how far its loose part is still
+// off, squash: how far the bedding is pressed down
+const view = { rim: null, bedding: null, trim: null };
+for (const layer in view) view[layer] = { id: null, u: 1, wait: 0, tilt: 0, squash: 0, drift: 0 };
+
+const built = {};
+for (const id in BUILDERS) {
+  const b = BUILDERS[id];
+  const g = new THREE.Group();
+  g.visible = false;
+  nestLayerRoot.add(g);
+  b.make(g);
+  fuse(g);
+  const tip = b.tip ? new THREE.Group() : null;
+  if (tip) {
+    b.tip(tip);
+    fuse(tip);
+    tip.position.copy(b.at);
+    g.add(tip);
+  }
+  built[id] = { g, tip };
+}
+
+// Puts the owl's nest on show. wait: seconds until the newest layer appears, while it is still on its way there
+export function showNest(newest = null, wait = 0) {
+  for (const layer in view) {
+    const v = view[layer];
+    const id = nest[layer];
+    if (v.id === id && layer !== newest) continue;
+    Object.assign(v, { was: layer === newest && wait ? v.id : null, id, u: 0, wait, tilt: 0, squash: 0, drift: 0 });
+    if (!id || layer !== newest) v.u = 1;
+  }
+}
+
+export const nestView = layer => view[layer];
+
+// everything where it belongs, at once
+export function settleLayers() {
+  for (const layer in view) Object.assign(view[layer], { u: 1, wait: 0, tilt: 0, drift: 0, was: null });
+}
+
+export function animateNestLayers(dt) {
+  for (const id in built) built[id].g.visible = false;
+  for (const layer in view) {
+    const v = view[layer];
+    v.wait = Math.max(0, v.wait - dt);
+    if (v.wait) {
+      if (v.was) built[v.was].g.visible = true;
+      continue;
+    }
+    if (!v.id) continue;
+    v.u = clamp(v.u + dt / 0.35, 0, 1);
+    const { g, tip } = built[v.id];
+    const k = page.calm ? 1 : 0.8 + 0.2 * smooth(v.u, 0, 1);
+    g.visible = true;
+    g.scale.set(k, k * (1 - 0.35 * v.squash), k);
+    if (tip) placeTip(BUILDERS[v.id], tip, v);
+  }
+}
+
+function placeTip({ at, tilt }, tip, v) {
+  tip.rotation.set(...tilt.map(x => x * v.tilt));
+
+  // the loose downyFeather comes down from above
+  const d = v.drift;
+  tip.position.copy(at).add(vec(Math.sin(d * 7) * 0.02 * d, 0.11 * d, Math.cos(d * 5) * 0.014 * d));
+  tip.rotation.z += Math.sin(d * 7) * 0.5 * d;
+}
+
+/* Where the next layer goes */
+
+const GUIDE_GOLD = new THREE.MeshBasicMaterial({ color: 0xffd95a, transparent: true, opacity: 0.85 });
+const marks = {
+  rim: mesh(
+    new THREE.TorusGeometry(0.116, 0.0026, 6, 56),
+    GUIDE_GOLD,
+    root,
+    [0, 0.03, 0],
+    [1, 1, 1],
+    [Math.PI / 2, 0, 0],
+  ),
+  bedding: mesh(
+    new THREE.TorusGeometry(0.052, 0.0026, 6, 40),
+    GUIDE_GOLD,
+    root,
+    [0, 0.03, 0],
+    [1, 1, 1],
+    [Math.PI / 2, 0, 0],
+  ),
+  trim: mesh(
+    new THREE.TorusGeometry(0.13, 0.003, 6, 28, 1.3),
+    GUIDE_GOLD,
+    root,
+    [0, 0.03, 0],
+    [1, 1, 1],
+    [Math.PI / 2, 0, Math.PI / 2 - 0.65 - TRIM_TURN],
+  ),
+};
+const faint = new THREE.MeshBasicMaterial({ color: 0xffe9a8, transparent: true, opacity: 0.3, depthWrite: false });
+const ghosts = [0, 1].map(() => mesh(new THREE.BufferGeometry(), faint, nestLayerRoot));
+[...Object.values(marks), ...ghosts].forEach(m => {
+  m.visible = false;
+});
+
+// what is about to go on, and where. Nothing: neither. u: the clock, for a slow pulse
+export function showTarget(layer, id, clock = 0) {
+  for (const k in marks) marks[k].visible = k === layer;
+  const parts = id ? [built[id].g.children.find(o => o.isMesh), built[id].tip?.children[0]] : [];
+  ghosts.forEach((m, i) => {
+    m.visible = !!parts[i];
+    if (!parts[i]) return;
+    m.geometry = parts[i].geometry;
+    m.position.copy(i ? BUILDERS[id].at : vec());
+  });
+  if (layer) GUIDE_GOLD.opacity = page.calm ? 0.85 : 0.7 + 0.25 * Math.sin(clock * 4);
+}
+
+// How high the nest is at this place, for whoever walks over it
+const down = new THREE.Raycaster();
+export function nestHeight(x, z, others) {
+  nestLayerRoot.updateWorldMatrix(true, true);
+  const from = root.localToWorld(vec(x, 0.16, z));
+  down.set(from, vec(0, -1, 0));
+  down.far = 0.2;
+  const seen = [nest.rim, nest.bedding].filter(Boolean).map(id => built[id].g);
+  const hit = down.intersectObjects([...seen, ...others], true)[0];
+  return hit ? 0.16 - hit.distance : -0.04;
+}

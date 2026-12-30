@@ -1,5 +1,5 @@
 // Picking things up: which thing a hand is about to take, and how that comes to the hand. The same for grasshoppers,
-// everything to wear, and the toy mouse.
+// everything to wear, the toy mouse, and what nests are made of.
 
 import * as THREE from 'three';
 import { AIM_SLACK, AIM_SPREAD, GRAB_FRESH, GRAB_HELD, GRAB_SECONDS } from '../settings.js';
@@ -11,6 +11,7 @@ import { hoppers } from '../world/grasshoppers.js';
 import { HAT_SCALE, hats } from '../world/hats.js';
 import { branchSizes } from '../world/branches.js';
 import { toy, TOY_SCALE } from '../world/toy-mouse.js';
+import { heldOffer, offerIsOut, offers } from '../world/nest-offers.js';
 import { gapTo, grabGap, hands, palmUp } from '../input/hands.js';
 import { sfx } from '../sound.js';
 import { hatIsOut, holdingSpot, isCarrying } from '../input/reach.js';
@@ -18,6 +19,7 @@ import { showPointer } from '../input/pointers.js';
 import { isBlocked } from '../input/in-the-way.js';
 import { takeHat } from './dress-up.js';
 import { takeToy } from './fetch.js';
+import { cozy, takeOffer } from './cozy-nest.js';
 import { mouseParked } from '../page/speech.js';
 
 // So nothing flickers under a trembling hand: how much more room a thing has once it stands out, how much better another
@@ -97,7 +99,17 @@ const toyThing = makeThing(toy, toy.g.children, TOY_SCALE, {
   take: takeToy,
 });
 
-export const things = [...hoppers.map(grasshopperThing), ...hats.map(hatThing), toyThing];
+// one bundle at a time, whichever hand has it, and only with a squeeze that starts now
+const offerThing = x =>
+  makeThing(x, x.g.children, 1, {
+    out: () => game.stage === 'nest' && x.layer === cozy.layer && offerIsOut(x) && !heldOffer(),
+    at: () => x.g.position.clone().add(vec(0, 0.015, 0)),
+    near: (h, fresh) => (!fresh ? 0 : h.flat ? 0.05 : GRAB_FRESH),
+    far: () => true,
+    take: h => takeOffer(x, h),
+  });
+
+export const things = [...hoppers.map(grasshopperThing), ...hats.map(hatThing), ...offers.map(offerThing), toyThing];
 
 let looked = false; // somebody asked in this frame
 
@@ -251,6 +263,7 @@ function spotOn(h, t) {
 
 // Something that was pointed at flies to the hand. With calm motion it is there at once.
 function startTrip(x, h, far) {
+  if (x.by !== h) return; // the owl took it
   x.trip = far && !page.calm ? { by: h, from: x.g.position.clone(), u: 0 } : null;
   if (far && page.calm) x.g.position.copy(h.pos);
 }

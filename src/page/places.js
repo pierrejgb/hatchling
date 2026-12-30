@@ -8,11 +8,13 @@ import { owl } from '../owl/state.js';
 import { hoppers } from '../world/grasshoppers.js';
 import { leaveSign } from '../world/buttons.js';
 import { hats } from '../world/hats.js';
+import { offerOf } from '../world/nest-offers.js';
 import { BELL_AT, menu } from '../menu/state.js';
 import { hands, MOUSE } from '../input/hands.js';
 import { trees } from '../world/trees.js';
 import { inMeadow, intoRoom, nightWindow, SPOTS, WINDOW_RADIUS } from '../world/night-window.js';
 import { keepSign, menuSign, signs, skipSign, sureSign } from '../menu/sign-tree.js';
+import { backSign, changeSigns, doneSign } from '../menu/nest-signs.js';
 import { canvas } from '../input/mouse.js';
 import { feedGrasshopper } from './jobs.js';
 import { possibleActions } from './actions.js';
@@ -44,6 +46,15 @@ function placeOfButton(key) {
   if (SIGNS_AT[key]) return { at: SIGNS_AT[key], sign: true };
   const [kind, ...rest] = key.split('-');
   const id = rest.join('-');
+  if (rest[0] === 'change') return { b: changeSigns[rest[1]] };
+  if (kind === 'nest' && rest.length > 1)
+    return {
+      at: offerOf(rest[1])
+        .home.clone()
+        .add(vec(0, 0.02, 0)),
+      w: 0.105,
+      h: 0.08,
+    };
   if (kind === 'game') return { b: signs.find(b => b.game.id === id) };
   if (kind === 'tree') {
     const t = trees[id];
@@ -70,7 +81,16 @@ function placeOfButton(key) {
   if (key === 'pet')
     return { at: owl.pos.clone().add(vec(0, 0.092 * owl.size, 0)), w: 0.125 * owl.size, h: 0.19 * owl.size };
   return {
-    b: { menu: menuSign, close: menuSign, keep: keepSign, sure: sureSign, skip: skipSign, leave: leaveSign }[key],
+    b: {
+      menu: menuSign,
+      close: menuSign,
+      keep: keepSign,
+      sure: sureSign,
+      skip: skipSign,
+      leave: leaveSign,
+      'nest-back': backSign,
+      'nest-done': doneSign,
+    }[key],
   };
 }
 
@@ -120,8 +140,12 @@ export const thingAt = e => {
     !menu.open &&
     (hoppers.find(b => b === lit) ?? hoppers.find((b, i) => !b.eaten && !b.by && on('hopper-' + i)));
   if (food) return { run: () => feedGrasshopper(food) };
-  const all = possibleActions().filter(a => /^(hat-|warm|pet)/.test(a.key) && !a.off);
-  return all.find(a => a.key === 'hat-' + lit?.title) ?? all.find(a => on(a.key === 'warm' ? 'egg' : a.key));
+  const all = possibleActions().filter(a => /^(hat-|warm|pet|nest-(rim|bedding|trim)-)/.test(a.key) && !a.off);
+  return (
+    all.find(a => lit?.material && a.key === 'nest-' + lit.layer + '-' + lit.id) ??
+    all.find(a => a.key === 'hat-' + lit?.title) ??
+    all.find(a => on(a.key === 'warm' ? 'egg' : a.key))
+  );
 };
 
 // over the things in the picture

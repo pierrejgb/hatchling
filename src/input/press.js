@@ -9,7 +9,7 @@ import { BELL_AT } from '../menu/state.js';
 import { gapTo, hands, palmUp } from './hands.js';
 import { sfx } from '../sound.js';
 import { bell, chimeBell } from '../menu/bell.js';
-import { isCarrying, nearThing, nearToy } from './reach.js';
+import { isCarrying, nearThing, nearToy, offerInFront } from './reach.js';
 import { showPointer } from './pointers.js';
 import { mouseParked } from '../page/speech.js';
 
@@ -102,7 +102,8 @@ function aimAt(b, h, perch) {
   const o = seenFrom(b, h.origin);
   const d = seenFrom(b, h.origin.clone().add(h.dir)).sub(o);
   const k = (b.front - o.z) / d.z;
-  const aimed = !palmUp(h) && d.z < 0 && k > 0 && isOver(b, o.addScaledVector(d, k), h.flat ? b.slop / 2 : b.slop);
+  const over = d.z < 0 && k > 0 && isOver(b, o.addScaledVector(d, k), h.flat ? b.slop / 2 : b.slop);
+  const aimed = over && !palmUp(h) && !offerInFront(h, k);
   const touching = !h.flat && !perch && touchesButton(b, h);
   if (aimed || touching) b.hot = h.hot = true;
   if (aimed) showPointer(h, 1, root.worldToLocal(b.g.localToWorld(o.clone())));

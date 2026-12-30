@@ -5,12 +5,15 @@ import { game, page } from '../state.js';
 import { onPage } from '../scene.js';
 import { thisOwl } from '../owl/links.js';
 import { hats } from '../world/hats.js';
+import { nestInWords } from '../world/nest-catalog.js';
 import { menu } from '../menu/state.js';
 import { hands, MOUSE } from '../input/hands.js';
 import { trees } from '../world/trees.js';
 import { pilot } from '../input/pilot.js';
+import { inNest } from '../owl/attention.js';
 import { seek } from '../games/hide-and-seek.js';
 import { hunt } from '../games/night-hunt.js';
+import { visitor } from '../games/visitor.js';
 import { buttonBox, byId } from './elements.js';
 
 // What a screen reader is told
@@ -60,6 +63,8 @@ export function describePicture() {
     (COLOR_NAMES[thisOwl.color % OWL_COLORS.length] ?? 'colorful') +
     ' feathers' +
     (wearing.length ? ', wearing ' + wearing.join(' and ') : '');
+  const made = nestInWords();
+  const about = visitor.here ? ' A ladybug is on the rim.' : '';
   return (
     look +
     (game.stage === 'hide' && seek.phase !== 'found'
@@ -72,6 +77,8 @@ export function describePicture() {
         ? ', beside a round window onto a moonlit meadow.'
         : game.buddy === hands[MOUSE] && game.sat
           ? ', sitting on your hand.'
-          : ', at its nest on a tree stump.')
+          : made && inNest()
+            ? ', in ' + made + ', on a tree stump.' + about
+            : ', at its nest on a tree stump.' + (made ? ' It is ' + made + '.' : ''))
   );
 }
