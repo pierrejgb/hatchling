@@ -121,7 +121,8 @@ function showGrasshoppers(dt) {
     if (!on) return;
     fidget(b, i);
     if (!b.by) {
-      b.g.position.lerp(b.home.clone().add(vec(0, Math.sin(game.clock * 2 + i * 2) * 0.006, 0)), 1 - Math.exp(-6 * dt));
+      const up = Math.sin(game.clock * 2 + i * 2) * 0.006 + (b.lift ?? 0);
+      b.g.position.lerp(b.home.clone().add(vec(0, up, 0)), 1 - Math.exp(-6 * dt));
     }
   });
 }

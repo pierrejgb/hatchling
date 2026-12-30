@@ -8,18 +8,19 @@ import { renderer, root } from '../scene.js';
 import { beakGrip, head, owlModel } from '../owl/model.js';
 import { mouthAt, owl } from '../owl/state.js';
 import { burst, GOLD } from '../world/sparks.js';
-import { earnHat, hats } from '../world/hats.js';
+import { earnHat } from '../world/hats.js';
 import { branchSizes } from '../world/branches.js';
 import { setToyMode, TAIL, toy, TOY_SCALE, toyShade } from '../world/toy-mouse.js';
-import { gapTo, gaze, grabGap, headPos } from '../input/hands.js';
+import { gaze, headPos } from '../input/hands.js';
 import { sfx } from '../sound.js';
-import { holdingSpot, isCarrying } from '../input/reach.js';
 import { inNest, noticePlayer } from '../owl/attention.js';
 import { addStamp } from '../menu/menu.js';
+import { comeAlong } from './picking-up.js';
 
-export function takeToy(h) {
+export function takeToy(h, far = false) {
   setToyMode('held');
   toy.by = h;
+  toy.far = far;
   toy.aimed = h.flat;
   h.speeds.length = 0;
   toy.due = false;
@@ -80,11 +81,8 @@ function tossToy(h) {
 }
 
 // Picking it up, tossing it, and the owl's trip. Returns true while the owl is busy fetching.
-export function playFetch(dt, hs) {
+export function playFetch(dt) {
   toy.t += dt;
-  if (toy.mode === 'beak' || (toy.mode === 'home' && branchSizes.fetch > 0.5)) {
-    reachForToy(hs);
-  }
   if (toy.mode === 'held' && carryToy(dt)) return false;
   if (toy.mode === 'air') flyToy();
   else if (toy.mode === 'down') fetchToy(dt);
@@ -92,49 +90,22 @@ export function playFetch(dt, hs) {
   return toy.mode === 'air' || toy.mode === 'down';
 }
 
-function reachForToy(hs) {
-  const at = toy.g.position;
-  const middle = owl.pos.clone().add(vec(0, 0.09 * owl.size, 0));
-  for (const h of hs) {
-    if (!h.pinch || h.done || isCarrying(h) || (h === game.buddy && game.sat)) continue;
-    const near =
-      grabGap(h, at) <
-      (h.flat ? (h.down ? 0.045 : 0) : h.down ? (toy.mode === 'beak' ? 0.11 : 0.1) : toy.mode === 'beak' ? 0 : 0.055);
-
-    // squeezing anywhere on the owl takes it, except on something it wears
-    const handed =
-      toy.mode === 'beak' &&
-      h.down &&
-      !h.flat &&
-      gapTo(h, middle) < 0.2 &&
-      !hats.some(x => x.worn && grabGap(h, holdingSpot(x)) < x.reach);
-    if (
-      near ||
-      handed ||
-      (h.down && !h.flat && gapTo(h, middle) > 0.22 && new THREE.Ray(h.origin, h.dir).distanceToPoint(at) < 0.045)
-    ) {
-      takeToy(h);
-      break;
-    }
-  }
-}
-
 // Returns true while the player still holds it.
 function carryToy(dt) {
   const at = toy.g.position;
   const h = toy.by;
   if (h.active && h.pinch) {
-    at.lerp(h.pos, 1 - Math.exp(-25 * dt));
+    comeAlong(toy, dt);
     return true;
   }
   toy.by = null;
   h.wait = 3;
 
-  // a quick tap only squeaks
+  // a quick tap only squeaks, also from a distance
   const kept = toy.aimed
     ? at.distanceTo(toy.start) < 0.08
     : toy.t < 0.35
-      ? at.distanceTo(toy.start) < 0.1
+      ? toy.far || at.distanceTo(toy.start) < 0.1
       : h.fling.length() < 0.5 && at.distanceTo(toy.home) < 0.12;
   if (kept) {
     setToyMode('home');
@@ -248,7 +219,7 @@ export function animateToy(dt) {
     return;
   }
   if (toy.mode === 'home') {
-    g.position.lerp(toy.home, k);
+    g.position.lerp(toy.home.clone().add(vec(0, toy.lift, 0)), k);
     toyEuler.set(0, -0.75, 0);
   } else if (toy.mode === 'held') {
     toyEuler.set(0.15, Math.PI + 0.5 + Math.sin(game.clock * 9) * 0.12, 0);

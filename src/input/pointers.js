@@ -22,10 +22,10 @@ export const handDots = hands.map(() =>
 // aimed at nothing in particular.
 const BEAM = 0.45;
 
-const pointerMaterial = o =>
+export const pointerMaterial = o =>
   new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, depthWrite: false, ...o });
 
-const withTint = (g, f) => {
+export const withTint = (g, f) => {
   const p = g.attributes.position;
   const c = [];
   for (let i = 0; i < p.count; i++) c.push(...f(vec().fromBufferAttribute(p, i)));

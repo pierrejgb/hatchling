@@ -72,7 +72,7 @@ function betweenGames(frame) {
     }
   }
   sayWhatHappens({ pal, now, carried, bored, hs, touch, ctrl, how, first: firstName() });
-  if (!pal && !bored && !now && game.activityTime > 1.5) showWhatToTry();
+  if (!pal && !bored && !now && game.activityTime > 1.5 && !hs.some(h => h.target)) showWhatToTry();
   if (game.idle > 90 && !onPage()) reset(true);
 }
 

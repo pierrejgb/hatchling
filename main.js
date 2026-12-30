@@ -73,6 +73,7 @@ import { finger, liftMouse } from './src/input/mouse.js';
 import './src/input/palm.js';
 import { readInput } from './src/input/read.js';
 import './src/input/press.js';
+import './src/input/in-the-way.js';
 
 // How things move, and what they say
 import { movePanel } from './src/caption.js';
@@ -98,6 +99,8 @@ import './src/games/finale.js';
 import './src/games/captions.js';
 import { animateHats } from './src/games/dress-up.js';
 import { animateToy } from './src/games/fetch.js';
+import './src/games/picking-up.js';
+import { animateHighlights } from './src/games/highlight.js';
 import './src/games/free-play.js';
 import { animateEyelids } from './src/games/hide-and-seek.js';
 import './src/games/copycat.js';
@@ -150,6 +153,7 @@ const stepGame = dt => {
   animateToy(dt);
   animateNight(dt);
   animateEyelids(dt);
+  animateHighlights(dt);
   animatePointers(dt);
   animateSparks(dt);
 

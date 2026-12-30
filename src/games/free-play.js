@@ -16,14 +16,16 @@ import { bellRung, inButtonZone, nearBell } from '../input/press.js';
 import { enjoyPetting, inNest, noticePlayer } from '../owl/attention.js';
 import { dressUp } from './dress-up.js';
 import { bendRoute, playFetch, takeToy } from './fetch.js';
+import { reachForThings } from './picking-up.js';
 
 // Returns what is going on, for the caption, or null.
 export function freePlay(dt, hs) {
   const middle = owl.pos.clone().add(vec(0, 0.09 * owl.size, 0));
   const hadBuddy = game.buddy;
   const rings = bellRung(dt, hs);
-  const away = playFetch(dt, hs);
-  const carried = dressUp(dt, hs);
+  reachForThings(dt, hs);
+  const away = playFetch(dt);
+  const carried = dressUp(dt);
   if (away) game.buddy = null;
   answerBell(rings, hadBuddy, dt);
   for (const h of hands) {

@@ -2,6 +2,7 @@
 
 import * as THREE from 'three';
 import { owlPoint } from '../owl/state.js';
+import { hoppers } from '../world/grasshoppers.js';
 import { hats, wearer } from '../world/hats.js';
 import { branchSizes } from '../world/branches.js';
 import { toy } from '../world/toy-mouse.js';
@@ -14,7 +15,7 @@ export const nearToy = h => toy.mode === 'beak' && !h.flat && h.pos.distanceTo(t
 
 // Picking up a hat and putting it on the owl. It goes on by itself when it gets close; letting go anywhere else sends
 // it back to the branch.
-export const isCarrying = h => toy.by === h || hats.some(x => x.by === h);
+export const isCarrying = h => toy.by === h || hats.some(x => x.by === h) || hoppers.some(b => b.by === h);
 
 // probably reaching for a hat or the toy
 export const nearThing = h =>

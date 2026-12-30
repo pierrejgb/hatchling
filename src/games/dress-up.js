@@ -8,11 +8,12 @@ import { burst, GOLD, PINK } from '../world/sparks.js';
 import { HAT_SCALE, hats, putOn, takeOff, upright } from '../world/hats.js';
 import { branchSizes, gameBranches, growBranch } from '../world/branches.js';
 import { menu } from '../menu/state.js';
-import { gapTo, grabGap } from '../input/hands.js';
+import { gapTo } from '../input/hands.js';
 import { sfx } from '../sound.js';
-import { hatIsOut, holdingSpot, isCarrying, wearingSpot } from '../input/reach.js';
+import { wearingSpot } from '../input/reach.js';
 import { DANCE_SECONDS } from '../owl/motion.js';
 import { addStamp } from '../menu/menu.js';
+import { comeAlong } from './picking-up.js';
 import { hunt } from './night-hunt.js';
 
 export function animateHats(dt) {
@@ -48,45 +49,27 @@ export function animateHats(dt) {
     );
     x.g.visible = x.got && x.g.scale.x > 0.03;
     x.g.quaternion.slerp(upright, k);
-    if (!x.by) x.g.position.lerp(x.home.clone().add(vec(0, Math.sin(game.clock * 1.8 + i * 1.7) * 0.004, 0)), k);
+    if (!x.by)
+      x.g.position.lerp(x.home.clone().add(vec(0, Math.sin(game.clock * 1.8 + i * 1.7) * 0.004 + (x.lift ?? 0), 0)), k);
   });
 }
 
 // Returns the hat that is in somebody's hand, or null.
-export function dressUp(dt, hs) {
+export function dressUp(dt) {
   game.wow = Math.max(0, game.wow - dt);
-  const owlAt = owl.pos.clone().add(vec(0, 0.09 * owl.size, 0));
-  for (const h of hs) reachForHat(h, owlAt);
   for (const x of hats) {
     if (x.by) carryHat(x, dt);
   }
   return hats.find(x => x.by) ?? null;
 }
 
-function reachForHat(h, owlAt) {
-  if (!h.pinch || h.done || isCarrying(h) || (h === game.buddy && game.sat)) return;
-  const reach = x => (h.flat ? (x.worn ? 0.022 : 0.045) : x.worn ? (h.down ? x.reach : 0) : h.down ? 0.11 : 0.06);
-  if (h.flat && !h.down) return;
-  let x = hats
-    .filter(x => !x.by && hatIsOut(x) && reach(x))
-    .map(x => [grabGap(h, holdingSpot(x)) / reach(x), x])
-    .sort((a, b) => a[0] - b[0])[0];
-  x = x && x[0] < 1 ? x[1] : null;
-
-  // or point at one
-  if (!x && h.down && !h.flat && gapTo(h, owlAt) > 0.22) {
-    const aim = x => new THREE.Ray(h.origin, h.dir).distanceToPoint(holdingSpot(x));
-    x = hats.filter(x => !x.by && !x.worn && hatIsOut(x)).toSorted((a, b) => aim(a) - aim(b))[0];
-    if (x && aim(x) > 0.05) x = null;
-  }
-  if (x) {
-    x.away = !x.worn;
-    takeOff(x);
-    x.by = h;
-    h.petting = false;
-    if (h === game.buddy) game.buddy = null;
-    sfx.grab();
-  }
+export function takeHat(x, h) {
+  x.away = !x.worn;
+  takeOff(x);
+  x.by = h;
+  h.petting = false;
+  if (h === game.buddy) game.buddy = null;
+  sfx.grab();
 }
 
 function carryHat(x, dt) {
@@ -97,7 +80,10 @@ function carryHat(x, dt) {
 
   // one just taken off has to leave the owl before it goes back on
   if (far > 0.13) x.away = true;
-  if (!letGo) x.g.position.lerp(h.pos, 1 - Math.exp(-25 * dt));
+  if (letGo ? x.trip : comeAlong(x, dt)) {
+    if (letGo) x.by = null;
+    return;
+  }
   if (letGo ? far < (h.flat ? 0.07 : 0.15) : x.away && far < (h.flat ? 0.05 : 0.085)) {
     wearHeldHat(x, h);
   } else if (letGo) {

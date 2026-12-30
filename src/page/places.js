@@ -9,6 +9,7 @@ import { hoppers } from '../world/grasshoppers.js';
 import { leaveSign } from '../world/buttons.js';
 import { hats } from '../world/hats.js';
 import { BELL_AT, menu } from '../menu/state.js';
+import { hands, MOUSE } from '../input/hands.js';
 import { trees } from '../world/trees.js';
 import { inMeadow, intoRoom, nightWindow, SPOTS, WINDOW_RADIUS } from '../world/night-window.js';
 import { keepSign, menuSign, signs, skipSign, sureSign } from '../menu/sign-tree.js';
@@ -113,9 +114,14 @@ export const thingAt = e => {
     const q = boxOfButton(key);
     return Math.abs(q.x - x) < q.w / 2 && Math.abs(q.y - y) < q.h / 2;
   };
-  const food = game.stage === 'feed' && !menu.open && hoppers.find((b, i) => !b.eaten && !b.by && on('hopper-' + i));
+  const lit = hands[MOUSE].target?.t.x;
+  const food =
+    game.stage === 'feed' &&
+    !menu.open &&
+    (hoppers.find(b => b === lit) ?? hoppers.find((b, i) => !b.eaten && !b.by && on('hopper-' + i)));
   if (food) return { run: () => feedGrasshopper(food) };
-  return possibleActions().find(a => /^(hat-|warm|pet)/.test(a.key) && !a.off && on(a.key === 'warm' ? 'egg' : a.key));
+  const all = possibleActions().filter(a => /^(hat-|warm|pet)/.test(a.key) && !a.off);
+  return all.find(a => a.key === 'hat-' + lit?.title) ?? all.find(a => on(a.key === 'warm' ? 'egg' : a.key));
 };
 
 // over the things in the picture

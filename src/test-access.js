@@ -39,6 +39,7 @@ import { resumeGame } from './headset/leaving.js';
 import { pace, screenRate, setPace } from './headset/pace.js';
 import { beginGame, playGame, reset, setStage, stopGame } from './games/play.js';
 import { landingSpot } from './games/fetch.js';
+import { things } from './games/picking-up.js';
 import { seek } from './games/hide-and-seek.js';
 import { copycat } from './games/copycat.js';
 import { hunt, startHunt } from './games/night-hunt.js';
@@ -160,6 +161,7 @@ export function openToTests(stepGame) {
     NAMES_B,
     landing: landingSpot,
     hats,
+    things,
     putOn,
     takeOff,
     owl: owlModel,

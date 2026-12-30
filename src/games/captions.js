@@ -26,6 +26,10 @@ export function sayWhatHappens(talk) {
 
 const squeezeWord = ctrl => (ctrl ? 'Squeeze the trigger' : 'Pinch');
 
+// for the first of its kind that a player takes
+export const howToTake = (what, ctrl) =>
+  'Reach for ' + what + ', or point and ' + (ctrl ? 'squeeze' : 'pinch') + ' to bring it to your hand.';
+
 function sayCarry({ carried, first }) {
   caption(
     'Dress up',
@@ -151,7 +155,7 @@ const OWL_WORDS = {
   },
 };
 
-function sayWhatNext({ bored, touch, how, first }) {
+function sayWhatNext({ bored, touch, ctrl, how, first }) {
   if (game.stageTime < 14 && !game.activity) {
     caption(
       'Meet ' + game.owlName + '!',
@@ -168,13 +172,19 @@ function sayWhatNext({ bored, touch, how, first }) {
       'Dress up',
       game.found
         ? 'Try on anything you like. The ' + game.favorite.title + ' is the favorite.'
-        : 'Put a hat on ' + first + '. Can you find the favorite?',
+        : touch || game.tried
+          ? 'Put a hat on ' + first + '. Can you find the favorite?'
+          : howToTake('a hat', ctrl),
       5,
     );
   } else {
     caption(
       'Fetch',
-      touch ? 'Drag the toy mouse where you like, then let go.' : 'Grab the toy mouse, swing your arm and let go!',
+      touch
+        ? 'Drag the toy mouse where you like, then let go.'
+        : toy.fetched
+          ? 'Grab the toy mouse, swing your arm and let go!'
+          : howToTake('the toy mouse', ctrl),
       5,
       5,
       { id: 'fetch' },

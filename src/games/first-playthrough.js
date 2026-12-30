@@ -1,8 +1,7 @@
 // The first time through: from the egg to an owl that lands on the player's hand. One function for each stage;
 // games/update.js calls them.
 
-import * as THREE from 'three';
-import { FEED_RADIUS, GRAB_AIM, GRAB_FRESH, GRAB_HELD, HOPPERS, PERCH_SECONDS, WARM_SECONDS } from '../settings.js';
+import { FEED_RADIUS, HOPPERS, PERCH_SECONDS, WARM_SECONDS } from '../settings.js';
 import { game } from '../state.js';
 import { vec } from '../helpers.js';
 import { gentle, root } from '../scene.js';
@@ -24,6 +23,8 @@ import { noticePlayer } from '../owl/attention.js';
 import { moving, placeNest, settleNest } from '../headset/place-nest.js';
 import { setStage } from './play.js';
 import { guide } from './guide.js';
+import { howToTake } from './captions.js';
+import { comeAlong, reachForThings } from './picking-up.js';
 import { warmUpGraphics } from './night-scene.js';
 
 // the egg waits for somebody to begin
@@ -150,26 +151,25 @@ function openShell(t) {
 export function feed({ dt, hs, touch, ctrl }) {
   const holding = hoppers.some(b => b.by);
   caption(
-    touch ? 'Drag' : ctrl ? 'Grab' : 'Pinch',
+    touch ? 'Drag' : 'Feeding time!',
     holding
-      ? 'Bring the grasshopper to the owl.'
+      ? (touch ? 'Bring' : ctrl ? 'Keep squeezing, and bring' : 'Keep pinching, and bring') +
+          ' the grasshopper to the owl.'
       : touch
         ? 'Feeding time! Drag a grasshopper to the owl.'
-        : ctrl
-          ? 'Feeding time! Reach for a grasshopper, then squeeze and hold.'
-          : 'Feeding time! Pinch a grasshopper and hold on.',
+        : howToTake('a grasshopper', ctrl),
     1,
     5,
     holding ? { id: 'bring' } : { id: 'feed', left: hoppers.filter(b => !b.eaten).length },
   );
   const mouth = mouthAt();
-  hs.forEach(grabGrasshopper);
+  reachForThings(dt, hs);
   for (const b of hoppers) {
     if (b.by) carryGrasshopper(b, mouth, dt);
   }
   if (!holding) {
     const b = hoppers.find(b => !b.eaten);
-    if (b) guide(b.g.position, 1);
+    if (b && !hs.some(h => h.target)) guide(b.g.position, 1);
   } else {
     guide(mouth, 0.8);
   }
@@ -179,29 +179,12 @@ export function feed({ dt, hs, touch, ctrl }) {
   }
 }
 
-// forgiving: a fresh squeeze grabs nearby or whatever is pointed at; an early squeeze grabs on touch
-function grabGrasshopper(h) {
-  if (!h.pinch || hoppers.some(b => b.by === h)) return;
-  const aim = (h, p) => new THREE.Ray(h.origin, h.dir).distanceToPoint(p);
-  const free = hoppers.filter(b => !b.eaten && !b.by);
-  const nearest = by => free.toSorted((a, b) => by(h, a.g.position) - by(h, b.g.position))[0];
-  let b = nearest(gapTo);
-  if (b && gapTo(h, b.g.position) >= (h.flat ? 0.05 : h.down ? GRAB_FRESH : GRAB_HELD)) b = null;
-  if (!b && h.down && !h.flat) {
-    b = nearest(aim);
-    if (b && aim(h, b.g.position) >= GRAB_AIM) b = null;
-  }
-  if (b) {
-    b.by = h;
-    sfx.grab();
-  }
-}
-
 function carryGrasshopper(b, mouth, dt) {
   if (!b.by.active || !b.by.pinch) {
     b.by = null;
-  } else {
-    b.g.position.lerp(b.by.pos, 1 - Math.exp(-25 * dt));
+    if (b.trip) return;
+  } else if (comeAlong(b, dt)) {
+    return;
   }
   if (b.g.position.distanceTo(mouth) < FEED_RADIUS || (b.by?.flat && gapTo(b.by, mouth) < 0.045)) {
     b.eaten = true;

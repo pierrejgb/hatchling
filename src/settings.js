@@ -24,8 +24,11 @@ export const REACH_FAR = 0.55; // tall standing players
 // How forgiving grasshopper grabbing and feeding are, in meters
 export const GRAB_FRESH = 0.16; // a squeeze that starts this close to one
 export const GRAB_HELD = 0.08; // a hand that was squeezed already
-export const GRAB_AIM = 0.07; // pointing at one from farther away
 export const FEED_RADIUS = 0.08;
+// Pointing at something to bring it to the hand: how far beside it still counts
+export const AIM_SLACK = 0.025; // meters
+export const AIM_SPREAD = 0.03; // and for every meter away
+export const GRAB_SECONDS = 0.2; // how long it takes to get to the hand
 
 // Owl colors as [dark, main, light]. Each new egg gets the next one in a shuffled order. Add new ones at the end (16 at
 // most): the links to people's owls count lines, so moving or removing one gives some of those owls another color. The

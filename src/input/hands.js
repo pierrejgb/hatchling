@@ -28,6 +28,7 @@ export const hands = [0, 1, 2, 3, 4].map(i => ({
   speeds: [], // the last moment: [when, how fast, where]
   tip: vec(), // what the player would poke with
   hot: false, // it points at a button or touches one
+  target: null, // what its next squeeze takes, see games/picking-up.js
   aims: 0, // seconds it has been doing that
   still: 0, // seconds held (nearly) still
   petting: false,

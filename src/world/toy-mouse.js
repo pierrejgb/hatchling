@@ -16,6 +16,8 @@ export const toy = {
   mode: 'home',
   by: null, // the hand that holds it
   aimed: false, // held by a mouse or a finger, which aim instead of throwing
+  far: false, // it was pointed at from a distance
+  lift: 0, // how far it rises when somebody is about to take it
   t: 0, // seconds in this mode
   home: vec(0.215, 0.189, -0.01),
   start: vec(), // where it was picked up
