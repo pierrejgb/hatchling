@@ -11,11 +11,13 @@ import { toy } from '../world/toy-mouse.js';
 import { menu, SIGN_AT } from '../menu/state.js';
 import { headPos } from '../input/hands.js';
 import { sfx } from '../sound.js';
+import { doneButton } from '../menu/done-sign.js';
 import { hatIsOut, wearingSpot } from '../input/reach.js';
 import { perchOn, stillOffered } from '../input/palm.js';
+import { buttonPushed } from '../input/press.js';
 import { caption } from '../caption.js';
 import { openMenu } from '../menu/menu.js';
-import { beginGame, reset } from './play.js';
+import { beginGame, canPutAway, putAway, reset } from './play.js';
 import { guide } from './guide.js';
 import { becomeGrown } from './first-playthrough.js';
 import { sayWhatHappens } from './captions.js';
@@ -55,6 +57,7 @@ function betweenGames(frame) {
     waitForMenu();
     return;
   }
+  if (buttonPushed(doneButton, dt, canPutAway() ? hs : [])) putAway();
   const pal = freePlay(dt, hs);
   const now = game.cheer?.quiet ? null : game.newHats[0]; // a quiet ending comes first
   const carried = hats.find(x => x.by);

@@ -6,7 +6,10 @@ import { FAVORITES } from '../owl/links.js';
 import { toy } from '../world/toy-mouse.js';
 import { SIGN_AT } from '../menu/state.js';
 import { hasBareHands } from '../input/hands.js';
+import { gameOf } from '../menu/games.js';
+import { doneButton } from '../menu/done-sign.js';
 import { caption } from '../caption.js';
+import { canPutAway } from './play.js';
 import { guide } from './guide.js';
 
 // pal is what freePlay() says is going on, now a hat that was just earned, carried the hat in somebody's hand, bored
@@ -14,6 +17,7 @@ import { guide } from './guide.js';
 export function sayWhatHappens(talk) {
   const { pal, now, first } = talk;
   if (pal === 'carry') sayCarry(talk);
+  else if (doneButton.hot && canPutAway()) caption('Done?', gameOf(game.activity).away(first), 5);
   else if (pal === 'wow') sayWow(talk);
   else if (now && pal !== 'toy' && pal !== 'fetch') {
     caption('A new hat!', now.hat.prize.won(first) + (game.activity === 'dress' ? '' : ' Look in the menu.'), 5);

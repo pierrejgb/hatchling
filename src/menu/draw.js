@@ -1,6 +1,5 @@
 // What is painted on the signs.
 
-import { game } from '../state.js';
 import { FONT } from '../shapes.js';
 import { hats } from '../world/hats.js';
 import { menu } from './state.js';
@@ -24,15 +23,14 @@ const fitLabel = (x, text, cx, cy, width, size) => {
 
 export function drawSign(b) {
   const id = b.game?.id;
-  const playing = id && id === game.activity;
-  const key = [b.title, playing, menu.inked.has(id), id === 'dress' && hats.some(y => y.isNew), b.sub].join();
+  const key = [b.title, menu.inked.has(id), id === 'dress' && hats.some(y => y.isNew), b.sub].join();
   if (key === b.key) return;
   b.key = key;
   b.label.draw((x, w, h) => {
     x.fillStyle = x.strokeStyle = b === menuSign ? '#ffffff' : INK;
     x.textBaseline = 'middle';
     if (b.game) {
-      drawGame(x, b, playing, w, h);
+      drawGame(x, b, w, h);
     } else if (b.sub) {
       x.textAlign = 'center';
       x.font = `700 66px ${FONT}`;
@@ -47,7 +45,7 @@ export function drawSign(b) {
 }
 
 // its picture, its name, the stamp, and whether there is a new hat
-function drawGame(x, b, playing, w, h) {
+function drawGame(x, b, w, h) {
   const id = b.game.id;
   const stamped = STAMPED.includes(b.game);
   x.save();
@@ -56,14 +54,7 @@ function drawGame(x, b, playing, w, h) {
   ICONS[id](x);
   x.restore();
   x.textAlign = 'left';
-  fitLabel(
-    x,
-    !playing ? b.title : b.game.away ? 'Put away' : 'Stop playing',
-    162,
-    h / 2 + 4,
-    stamped ? 322 : 440,
-    stamped ? 62 : 88,
-  );
+  fitLabel(x, b.title, 162, h / 2 + 4, stamped ? 322 : 440, stamped ? 62 : 88);
   if (!stamped) return;
   if (menu.inked.has(id)) {
     drawStamp(x, w - 78, h / 2);

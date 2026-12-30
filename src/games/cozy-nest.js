@@ -5,8 +5,6 @@ import { game, page } from '../state.js';
 import { vec } from '../helpers.js';
 import { onPage } from '../scene.js';
 import { owl } from '../owl/state.js';
-import { hats } from '../world/hats.js';
-import { setToyMode, toy } from '../world/toy-mouse.js';
 import { clearNest, materialOf, nest, NEST_LAYERS, nestIsDone, nextLayer } from '../world/nest-catalog.js';
 import { animateNestLayers, settleLayers, showNest, showTarget } from '../world/nest-layers.js';
 import {
@@ -35,7 +33,7 @@ import { isCarrying, nearThing } from '../input/reach.js';
 import { showPointer } from '../input/pointers.js';
 import { buttonPushed } from '../input/press.js';
 import { addStamp } from '../menu/menu.js';
-import { setStage, stopGame } from './play.js';
+import { putThingsBack, setStage, stopGame } from './play.js';
 import { comeAlong, reachForThings } from './picking-up.js';
 import { animateNestExtras, moveNestOwl, restNestOwl, skipDemo, startNestTurn, stopNestTurn } from './cozy-nest-owl.js';
 import { sayNest, settledWords } from './cozy-nest-words.js';
@@ -66,13 +64,7 @@ export const helpIsOffered = () => !onPage() && !game.pointing && !game.handheld
 
 export function startNest() {
   setStage('nest');
-  if (toy.mode !== 'home') setToyMode('home');
-  toy.by = null;
-  toy.due = toy.coming = false;
-  hats.forEach(x => {
-    x.by = null;
-  });
-  game.wow = 0;
+  putThingsBack();
   owl.petTo = 0;
   hands.forEach(h => {
     h.petting = false;

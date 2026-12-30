@@ -7,11 +7,11 @@ import { root } from '../scene.js';
 import { ball, bead, fuse, limb, mat, mesh, tinyBead } from '../shapes.js';
 import { beakGrip, owlModel } from '../owl/model.js';
 import { mouthAt } from '../owl/state.js';
-import { butter, cloth, coral, leafGreen, petal } from './hats.js';
+import { butter, cloth, leafGreen, petal } from './hats.js';
 import { addLeaves, growBranch, wood } from './branches.js';
 import { nest, NEST_LAYERS } from './nest-catalog.js';
-import { blade, bloom, forkedTwig, mapleBlade, nestDice, put, stalk, strip, TAPERED } from './nest-shapes.js';
-import { RIM_TIP } from './nest-layers.js';
+import { blade, bloom, feather, forkedTwig, leaf, mapleBlade, nestDice, put, stalk, strip } from './nest-shapes.js';
+import { GOLDEN, PLUMAGE, RIM_TIP } from './nest-layers.js';
 
 // Left, front and right, in the order of the list and of the buttons on the page. They stay clear of the rim, the owl's
 // perch, the Menu sign and the sign on the other side
@@ -87,10 +87,6 @@ const dye = Object.fromEntries(
     straw: 0xdcc084,
     moss: 0x6f9a3c,
     mossy: 0x87b04b,
-    gold: 0xe9b23a,
-    yellow: 0xf4cb5c,
-    down: 0xfaf5ea,
-    gray: 0xc3ccdb,
     lilac: 0xb49be0,
     berry: 0x46509e,
     berries: 0x5b68bd,
@@ -104,7 +100,6 @@ const circle = (r, y, wave = 0) =>
     const a = (i / 16) * Math.PI * 2;
     return [Math.sin(a) * (r + wave * Math.sin(a * 4)), y + wave * Math.cos(a * 4), Math.cos(a) * r];
   });
-const spray = (n, wide) => Array.from({ length: n }, (_, i) => (i / (n - 1) - 0.5) * wide);
 
 // each one rests on its slice of wood, with 0 at its foot
 const BUNDLES = {
@@ -182,32 +177,29 @@ const BUNDLES = {
       );
     }
   },
+  // a small heap, and one that leans on it with its face to the player
   leaves(g) {
-    const leaf = blade(0.042, 0.022, { curl: 0.006 });
-    [0, 1, 2].forEach(k =>
-      spray(4, 2.6).forEach((a, i) =>
-        put(
-          g,
-          leaf,
-          [dye.gold, dye.yellow, mat(0xcf8f2b)][(i + k) % 3],
-          [0, 0.005 + k * 0.006, -0.012 + k * 0.004],
-          [a + k * 0.35 + (k === 2 ? 3 : 0), -0.2 - k * 0.25, 0],
-          1 - k * 0.1,
-        ),
-      ),
-    );
+    [
+      [2, [-0.013, 0.004, -0.008], [2.5, -0.1, 0.12], 1],
+      [0, [0.015, 0.006, -0.006], [-2.2, -0.12, -0.15], 1.02],
+      [3, [0.012, 0.009, 0.011], [1.15, -0.05, 0.2], 0.92],
+      [1, [-0.012, 0.012, 0.009], [-1.9, -0.08, -0.25], 0.95],
+      [0, [0.001, 0.021, -0.004], [2.75, -0.72, 0.1], 1.08],
+    ].forEach(([color, at, turn, s]) => leaf(g, 0.046, GOLDEN[color], at, turn, s));
   },
+
+  // three of them, spread out from their quills, with their upper sides to the player
   feathers(g) {
-    const plume = blade(0.066, 0.024, { curl: 0.014, ridge: 0.08, rows: 7, wide: TAPERED });
-    const quill = blade(0.063, 0.0016, { curl: 0.0128, ridge: 0.6, rows: 7 });
-    spray(5, 1.9).forEach((a, i) => {
-      // their upper sides face the player
-      const p = [a * 0.008, 0.006, 0.004 + (i % 2) * 0.004];
-      const turn = [Math.PI - a, -1.05 + Math.abs(a) * 0.2, 0];
-      put(g, plume, i % 2 ? dye.gray : dye.down, p, turn);
-      put(g, quill, tan, [p[0], p[1], p[2] + 0.0012], turn);
+    [
+      [2, -0.62, 0.94, -0.003],
+      [1, 0.6, 0.9, 0],
+      [0, 0.02, 1.08, 0.004],
+    ].forEach(([color, a, s, z]) => {
+      const len = 0.072;
+      const half = len * 0.52 * s;
+      const at = [Math.sin(a) * half * 0.84, 0.012 + Math.cos(a) * half * 0.86, 0.012 + z - half * 0.5];
+      feather(g, len, PLUMAGE[color], at, [Math.PI - a, -1.02, 0], s);
     });
-    mesh(new THREE.TorusGeometry(0.0085, 0.002, 6, 16), coral, g, [0, 0.012, 0], [1, 1, 0.8], [Math.PI / 2, 0, 0]);
   },
   flowers(g) {
     [

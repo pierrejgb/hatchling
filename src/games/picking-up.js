@@ -31,7 +31,7 @@ const LINGER = 0.12;
 // Closer than this, a hand takes what is right there. Pointing counts beyond it, and before a reach that falls short.
 const AT_HAND = 0.11;
 
-// x: the grasshopper, hat or toy, where x.by is the hand that holds it. parts: what gets the outline. scale: its size
+// x: the grasshopper, hat or toy, where x.by is the hand that holds it. parts: what gets the glow. scale: its size
 // when it is out. The rest:
 //   out    is it there to be taken?
 //   at     where a hand takes hold of it

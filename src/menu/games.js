@@ -143,8 +143,8 @@ export const ICONS = {
   },
 };
 
-// at: which side of the owl the sign is on, and how far down; away: for things that stay out until they are put away,
-// instead of a game to stop; stop: what happens when a game is stopped, if it isn't the usual
+// at: which side of the owl the sign is on, and how far down; away: for things that stay out until their Done sign puts
+// them away, what happens then; stop: what happens when a game is stopped in the menu, if it isn't the usual
 export const GAMES = [
   {
     id: 'dress',

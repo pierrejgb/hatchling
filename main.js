@@ -70,6 +70,7 @@ import './src/menu/bell.js';
 import './src/menu/worm.js';
 import './src/menu/draw.js';
 import './src/menu/nest-signs.js';
+import './src/menu/done-sign.js';
 import './src/panel.js';
 
 // Hands, controllers, mouse and touch

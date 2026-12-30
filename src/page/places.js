@@ -15,6 +15,7 @@ import { trees } from '../world/trees.js';
 import { inMeadow, intoRoom, nightWindow, SPOTS, WINDOW_RADIUS } from '../world/night-window.js';
 import { keepSign, menuSign, signs, skipSign, sureSign } from '../menu/sign-tree.js';
 import { backSign, changeSigns, doneSign } from '../menu/nest-signs.js';
+import { doneButton } from '../menu/done-sign.js';
 import { canvas } from '../input/mouse.js';
 import { feedGrasshopper } from './jobs.js';
 import { possibleActions } from './actions.js';
@@ -37,9 +38,9 @@ const SIGNS_AT = {
   'star-left': vec(-0.42, 0.24, 0.08),
   'star-middle': vec(0, 0.41, 0.08),
   'star-right': vec(0.42, 0.24, 0.08),
-  'toss-left': vec(-0.44, 0.07, 0.08),
+  'toss-left': vec(-0.44, 0.1, 0.08),
   'toss-straight ahead': vec(0, 0.41, 0.08),
-  'toss-right': vec(0.44, 0.07, 0.08),
+  'toss-right': vec(0.44, 0.1, 0.08),
 };
 
 function placeOfButton(key) {
@@ -88,6 +89,7 @@ function placeOfButton(key) {
       sure: sureSign,
       skip: skipSign,
       leave: leaveSign,
+      done: doneButton,
       'nest-back': backSign,
       'nest-done': doneSign,
     }[key],
@@ -155,7 +157,7 @@ export function placeButtons() {
     if (!b.act) continue;
     const q = boxOfButton(key);
 
-    // all of it in view, below the settings and, on the stump, beside the sign that hangs there
+    // all of it in view, below the settings and, on the stump, beside the sign that hangs there and above Done
     if (q.sign) {
       const half = b.offsetWidth / 2 + 8;
       const tall = b.offsetHeight / 2 + 4;
@@ -163,6 +165,10 @@ export function placeButtons() {
       const s = beside && boxOfButton(beside);
       q.x = clamp(q.x, half, (s ? Math.min(canvas.clientWidth, s.x - s.w / 2) : canvas.clientWidth) - half);
       q.y = clamp(q.y, 52 + tall, canvas.clientHeight - tall);
+      if (q.at === ON_STUMP && buttons.has('done')) {
+        const done = boxOfButton('done');
+        q.y = Math.min(q.y, done.y - done.h / 2 - tall);
+      }
     }
     const to = [q.x, q.y, q.sign ? 0 : q.w, q.sign ? 0 : q.h].map(Math.round).join(' ');
     if (b.dataset.at === to) continue;

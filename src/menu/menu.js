@@ -7,7 +7,6 @@ import { FONT } from '../shapes.js';
 import { firstName } from '../owl/links.js';
 import { burst, GOLD } from '../world/sparks.js';
 import { earnHat, hats } from '../world/hats.js';
-import { setToyMode, toy } from '../world/toy-mouse.js';
 import { bellCall, menu, stamps } from './state.js';
 import { gaze, hands, headPos, isController, turnedFrom } from '../input/hands.js';
 import { sfx } from '../sound.js';
@@ -19,7 +18,7 @@ import { showPointer } from '../input/pointers.js';
 import { buttonPushed } from '../input/press.js';
 import { caption } from '../caption.js';
 import { noticePlayer } from '../owl/attention.js';
-import { playGame, stopGame } from '../games/play.js';
+import { playGame, putThingsBack, stopGame } from '../games/play.js';
 import { leadWithSparkles } from '../games/guide.js';
 import { focusKey } from '../page/speech.js';
 
@@ -29,20 +28,16 @@ const suggestedGame = () =>
     ? gameOf('dress')
     : (STAMPED.find(x => !stamps.has(x.id) && x.id !== game.activity) ?? null);
 
-// what choosing the activity that is out right now does
-export const stopText = (game, first) => (game.away ?? game.stop)?.(first) ?? first + ' comes back to the nest.';
+// The signs always keep their names. What choosing the game that is being played does: it stops, or for things with a
+// Done sign, the menu only closes and they come out again
+export const stopsHere = x => x.id === game.activity && !x.away;
+export const stopText = (x, first) => x.stop?.(first) ?? first + ' comes back to the nest.';
 
 // one rule for the painted sign and the button: until the egg hatches
 export const canSkip = () => !game.grown && (game.stage === 'ready' || game.stage === 'warm');
 
 export function openMenu() {
-  if (toy.mode !== 'home') setToyMode('home');
-  toy.by = null;
-  toy.due = toy.coming = false;
-  hats.forEach(x => {
-    x.by = null;
-  });
-  game.wow = 0;
+  putThingsBack();
   game.idle = bellCall.t = 0;
   Object.assign(menu, { open: true, t: 0, later: 0, page: 'main', over: null, pick: suggestedGame(), trail: null });
   game.newHats = [];
@@ -225,8 +220,8 @@ function sayMenu(over, { away, sureNow, hs, touch }) {
     say('This way!', 'Follow the sparkles back to the nest to choose.', 5);
   } else if (sureNow) {
     say('Start over?', 'This says goodbye to ' + first + ' and starts with a new egg.', 5);
-  } else if (id && id === game.activity) {
-    say(shown.game.away ? 'Put away?' : 'Stop playing?', stopText(shown.game, first), 5, 5, step);
+  } else if (id && stopsHere(shown.game)) {
+    say('Stop playing?', stopText(shown.game, first), 5, 5, step);
   } else if (id) {
     say(shown.title, shown.game.about(first), 5, 5, step);
   } else if (chosen) {
@@ -260,12 +255,12 @@ function chooseSign(hit) {
     sfx.grow();
     turnMenuTo('sure');
   } else {
-    const stop = hit.game.id === game.activity;
+    const stop = stopsHere(hit.game);
     closeMenu();
     if (stop) {
       stopGame();
     } else {
-      playGame(hit.game.id);
+      playGame(hit.game.id); // nothing changes if that is out already
     }
   }
 }

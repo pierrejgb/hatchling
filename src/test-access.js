@@ -30,6 +30,7 @@ import { GAMES, SOLO } from './menu/games.js';
 import { keepSign, menuSign, menuTree, signs, skipSign, sureSign } from './menu/sign-tree.js';
 import { bell } from './menu/bell.js';
 import { nestSigns } from './menu/nest-signs.js';
+import { doneButton } from './menu/done-sign.js';
 import { panel, panelAt, panelHome } from './panel.js';
 import { oddities } from './input/believable.js';
 import { hatIsOut, nearToy } from './input/reach.js';
@@ -70,6 +71,7 @@ export function openToTests(stepGame) {
     NEST_LAYERS,
     offers,
     nestSigns,
+    doneButton,
     placeMaterial,
     nestLayerRoot,
     ladybug,

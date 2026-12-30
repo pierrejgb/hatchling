@@ -10,7 +10,9 @@ import { animateBell, bell } from './bell.js';
 import { animateWorm } from './worm.js';
 import { drawSign } from './draw.js';
 import { animateNestSigns, helpSign } from './nest-signs.js';
+import { animateDoneSign } from './done-sign.js';
 import { canSkip } from './menu.js';
+import { canPutAway } from '../games/play.js';
 import { hunt } from '../games/night-hunt.js';
 import { nestSignsOut } from '../games/cozy-nest.js';
 
@@ -25,6 +27,7 @@ export function animateMenu(dt) {
   growTwigs(hides, egging, nestNow.includes(helpSign), dt);
   if (hides && Math.max(menu.size, menu.left) < 0.04) menuTree.rotation.y = side;
   animateBellSign(dt);
+  animateDoneSign(canPutAway(), dt);
   animateNestSigns(menu.left > 0.75 ? nestNow : nestNow.filter(b => b !== helpSign), dt);
   skipSign.out = game.grown ? 0 : menu.size;
   skipSign.g.visible = !game.grown;

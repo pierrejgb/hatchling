@@ -4,6 +4,7 @@ import { vec } from '../helpers.js';
 import { root } from '../scene.js';
 import { owl } from '../owl/state.js';
 import { menuSign } from '../menu/sign-tree.js';
+import { doneButton } from '../menu/done-sign.js';
 import { panel } from '../panel.js';
 
 const STUMP = { r: 0.14, top: 0 }; // with the nest
@@ -13,7 +14,7 @@ export const isBlocked = (from, to) =>
   behindOwl(from, to) ||
   behindStump(from, to) ||
   behindSign(panel, 0.5, 0.18, from, to) ||
-  (menuSign.out > 0.8 && behindSign(menuSign.g, menuSign.w, menuSign.h, from, to));
+  [menuSign, doneButton].some(b => b.out > 0.8 && behindSign(b.g, b.w, b.h, from, to));
 
 // where a line enters and leaves a ball of size 1 around 0, as parts of its length, or null
 function throughBall(from, way) {

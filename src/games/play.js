@@ -12,11 +12,12 @@ import { hoppers } from '../world/grasshoppers.js';
 import { burst, GOLD } from '../world/sparks.js';
 import { hats, takeOff } from '../world/hats.js';
 import { branchSizes } from '../world/branches.js';
-import { resetToy } from '../world/toy-mouse.js';
+import { resetToy, setToyMode, toy } from '../world/toy-mouse.js';
 import { bellCall, menu, stamps } from '../menu/state.js';
 import { hands } from '../input/hands.js';
 import { sfx } from '../sound.js';
 import { trees } from '../world/trees.js';
+import { gameOf } from '../menu/games.js';
 import { menuTree, skipSign } from '../menu/sign-tree.js';
 import { bell } from '../menu/bell.js';
 import { drawSign } from '../menu/draw.js';
@@ -85,6 +86,28 @@ export function stopGame() {
     game.stageTime = 20;
   }
   game.activity = null;
+}
+
+// whatever is in a hand, in the air or in the owl's beak
+export function putThingsBack() {
+  if (toy.mode !== 'home') setToyMode('home');
+  toy.by = null;
+  toy.due = toy.coming = false;
+  hats.forEach(x => {
+    x.by = null;
+  });
+  game.wow = 0;
+}
+
+// Dress up and Fetch stay out until something else is chosen, or until their Done sign is pressed
+export const canPutAway = () =>
+  game.stage === 'finale' && !!gameOf(game.activity)?.away && !menu.open && !menu.u && !game.paused && !game.trial;
+
+export function putAway() {
+  if (!canPutAway()) return;
+  putThingsBack();
+  stopGame();
+  game.idle = game.activityTime = 0;
 }
 
 // the menu opens by itself, so there is always something to do next

@@ -1,5 +1,5 @@
 // Shows what the next squeeze takes, and where something that is held belongs. Not by color alone: what can be taken
-// gets an outline and rises a little, and the glow grows as the thing comes closer.
+// gets a soft glow around it and rises a little, and the glow at the owl grows as the thing comes closer.
 
 import * as THREE from 'three';
 import { clamp, smooth, vec } from '../helpers.js';
@@ -14,44 +14,93 @@ import { pointerMaterial, withTint } from '../input/pointers.js';
 import { forgetTargets, things } from './picking-up.js';
 
 const LIFT = 0.012;
-const OUTLINE = 0.0021; // seen from half a meter
+const HALO = 0.0095; // how wide the glow is, seen from half a meter
+const STEPS = 7; // from the thing outward, each one wider and fainter
+const BRIGHT = 0.9; // right at the edge of the thing
 
-// An outline is the same shape once more, a little thicker and inside out, so only its rim shows around the thing. Gold,
-// with a thin dark edge for bright rooms and straw hats. There are a few of them, which go to whatever stands out.
-const LAYERS = [
-  [0xffd447, 1],
-  [0x4a2f12, 1.45],
-];
-const outlineGroup = new THREE.Group();
-scene.add(outlineGroup);
+// The glow is the same shape a few more times, each a little wider and fainter, so it has no edge of its own. They lie
+// behind the thing, and only what sticks out around it can be seen. Of what overlaps, the brightest counts, so a thing
+// made of many parts glows as evenly as a simple one. There are a few of them, which go to whatever stands out.
+const haloGroup = new THREE.Group();
+scene.add(haloGroup);
 
-function makeLayer(color, share, count) {
-  const wide = { value: 0 };
-  const material = new THREE.MeshBasicMaterial({ color, side: THREE.BackSide });
-  material.onBeforeCompile = shader => {
-    shader.uniforms.wide = wide;
-    shader.vertexShader =
-      'uniform float wide;\n' +
-      shader.vertexShader.replace(
-        '#include <begin_vertex>',
-        '#include <begin_vertex>\ntransformed += normalize(normal) * wide;',
-      );
-  };
+const haloMaterial = () =>
+  new THREE.ShaderMaterial({
+    uniforms: {
+      color: { value: new THREE.Color(0xffdf94) },
+      wide: { value: 0 },
+      behind: { value: 0 },
+      strength: { value: 0 },
+    },
+    vertexShader: `
+      attribute vec3 outward;
+      uniform float wide, behind;
+      void main() {
+        vec4 at = modelViewMatrix * vec4(position, 1.0);
+        at.xyz += normalize(normalMatrix * outward) * wide;
+        at.xyz *= 1.0 + behind / length(at.xyz);
+        gl_Position = projectionMatrix * at;
+      }`,
+    fragmentShader: `
+      uniform vec3 color;
+      uniform float strength;
+      void main() {
+        gl_FragColor = vec4(color, 1.0);
+        #include <colorspace_fragment>
+        gl_FragColor *= strength;
+      }`,
+    side: THREE.BackSide,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.CustomBlending,
+    blendEquation: THREE.MaxEquation,
+  });
+
+// Which way each point moves to make a shape wider. Points in the same place go the same way, or the glow would tear
+// open at sharp edges. On both sides of a thin leaf those ways cancel out: then away from the middle.
+function addOutward(g) {
+  if (g.attributes.outward) return;
+  const { position, normal } = g.attributes;
+  g.computeBoundingBox();
+  const middle = g.boundingBox.getCenter(vec());
+  const sums = new Map();
+  const keys = Array.from({ length: position.count }, (_, i) =>
+    [position.getX(i), position.getY(i), position.getZ(i)].map(x => Math.round(x * 1e5)).join(),
+  );
+  keys.forEach((k, i) => {
+    if (!sums.has(k)) sums.set(k, { sum: vec(), n: 0 });
+    const s = sums.get(k);
+    s.sum.add(vec().fromBufferAttribute(normal, i));
+    s.n++;
+  });
+  const out = keys.flatMap((k, i) => {
+    const { sum, n } = sums.get(k);
+    const way = sum.length() > 0.3 * n ? sum.clone() : vec().fromBufferAttribute(position, i).sub(middle);
+    return (way.lengthSq() ? way.normalize() : vec(0, 1, 0)).toArray();
+  });
+  g.setAttribute('outward', new THREE.Float32BufferAttribute(out, 3));
+}
+things.forEach(t => t.parts.forEach(part => addOutward(part.geometry)));
+
+function makeStep(i, count) {
+  const material = haloMaterial();
   const shapes = Array.from({ length: count }, () => {
-    const m = mesh(new THREE.BufferGeometry(), material, outlineGroup);
+    const m = mesh(new THREE.BufferGeometry(), material, haloGroup);
     m.matrixAutoUpdate = m.visible = false;
     return m;
   });
-  return { wide, share, shapes };
+  const u = i / STEPS;
+  return { u: u + 1 / STEPS, bright: BRIGHT * (1 - u) ** 1.6, set: material.uniforms, shapes };
 }
 
 const mostParts = Math.max(...things.map(t => t.parts.length));
-const outlines = Array.from({ length: 4 }, () => LAYERS.map(([color, share]) => makeLayer(color, share, mostParts)));
+const halos = Array.from({ length: 4 }, () => Array.from({ length: STEPS }, (_, i) => makeStep(i, mostParts)));
 
-// t: the thing that gets this outline, or nothing
-function drawOutline(layers, t) {
+// t: the thing that glows, or nothing
+function drawHalo(steps, t) {
   t?.parts.forEach(part => part.updateWorldMatrix(true, false));
-  for (const { wide, share, shapes } of layers) {
+  const far = t ? headWorld.distanceTo(vec().setFromMatrixPosition(t.parts[0].matrixWorld)) : 0;
+  for (const { u, bright, set, shapes } of steps) {
     shapes.forEach((m, i) => {
       const part = t?.parts[i];
       m.visible = !!part;
@@ -61,9 +110,9 @@ function drawOutline(layers, t) {
       m.matrixWorldNeedsUpdate = true;
     });
     if (!t) continue;
-    const at = t.parts[0].matrixWorld;
-    const far = headWorld.distanceTo(vec().setFromMatrixPosition(at));
-    wide.value = (OUTLINE * share * t.lit * clamp(far / 0.5, 0.7, 3)) / at.getMaxScaleOnAxis();
+    set.wide.value = HALO * u * clamp(far / 0.5, 0.7, 3);
+    set.behind.value = t.size;
+    set.strength.value = bright * t.lit;
   }
 }
 
@@ -109,9 +158,9 @@ export function animateHighlights(dt) {
     t.x.lift = LIFT * t.lit;
   }
   const lit = things.filter(t => t.lit && t.x.g.visible).sort((a, b) => b.lit - a.lit);
-  outlines.forEach((o, i) => drawOutline(o, lit[i]));
+  halos.forEach((o, i) => drawHalo(o, lit[i]));
   showPlace();
 }
 
 // ready before the first one is needed, so the picture doesn't stutter
-renderer.compile(outlineGroup, camera, scene);
+renderer.compile(haloGroup, camera, scene);

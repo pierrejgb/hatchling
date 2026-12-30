@@ -16,12 +16,13 @@ import { hands, MOUSE } from '../input/hands.js';
 import { sfx } from '../sound.js';
 import { rustle, trees } from '../world/trees.js';
 import { inMeadow, intoRoom, SPOTS } from '../world/night-window.js';
-import { SOLO } from '../menu/games.js';
+import { gameOf, SOLO } from '../menu/games.js';
 import { keepSign, signs, skipSign, sureSign } from '../menu/sign-tree.js';
 import { bell } from '../menu/bell.js';
 import { hatIsOut } from '../input/reach.js';
 import { pilot, pilotOff } from '../input/pilot.js';
-import { canSkip, stopText } from '../menu/menu.js';
+import { canSkip, stopsHere, stopText } from '../menu/menu.js';
+import { canPutAway, putAway } from '../games/play.js';
 import { seek } from '../games/hide-and-seek.js';
 import { copycat } from '../games/copycat.js';
 import { hunt } from '../games/night-hunt.js';
@@ -83,17 +84,18 @@ function menuActions(add) {
     return;
   }
   for (const b of signs) {
-    const { id, title, about, away } = b.game;
-    const stop = id === game.activity;
+    const { id, title, about } = b.game;
     add(
       'game-' + id,
-      !stop ? title : away ? 'Put away (' + title + ')' : 'Stop playing ' + title,
+      title,
       () => {
         pilotOff();
         pressSign(b);
       },
       false,
-      stop ? stopText(b.game, first) : about(first) + (stamps.has(id) ? ' You have this stamp.' : ''),
+      stopsHere(b.game)
+        ? 'Stop playing. ' + stopText(b.game, first)
+        : about(first) + (stamps.has(id) ? ' You have this stamp.' : ''),
     );
   }
   add('close', SOLO.includes(game.activity) ? 'Keep playing (close the menu)' : 'Close the menu', () => {
@@ -292,7 +294,13 @@ function freeActions(add) {
       }),
     away || pilot.now?.id === 'pet',
   );
+  if (canPutAway()) add('done', 'Done', donePlaying, false, gameOf(game.activity).away(first));
   addMenu(add);
+}
+
+function donePlaying() {
+  pilotOff();
+  putAway();
 }
 
 function hatActions(add) {
