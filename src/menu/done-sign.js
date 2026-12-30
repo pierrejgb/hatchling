@@ -1,5 +1,5 @@
-// The sign that ends Dress up and Fetch. It stands in front of the stump, between the bell and the Menu sign, so it is
-// in the same place for both and out of the way of everything that hangs beside the nest.
+// The sign that ends Dress up, Fetch and Cozy Nest. It stands in front of the stump, between the bell and the Menu sign,
+// so it is in the same place for all of them and out of the way of everything that hangs beside the nest.
 
 import * as THREE from 'three';
 import { clamp, vec } from '../helpers.js';
@@ -37,7 +37,7 @@ const twig = (() => {
   return { g, base: vec(...foot), u: 0 };
 })();
 
-// on: there is something to put away
+// on: there is something to end
 export function animateDoneSign(on, dt) {
   const b = doneButton;
   place.position.set(...(onPage() ? HIGHER : [0, 0, 0]));

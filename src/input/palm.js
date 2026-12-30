@@ -48,6 +48,22 @@ export function readPalm(H, joints, apart, dt) {
 
 export const perchOn = h => (h.flat ? h.pos : h.seat).clone().add(vec(0, 0.022, 0)); // where the owl's feet go
 
+// A game is over, and the owl stays on the hand that it landed on
+export function stayOn(h) {
+  game.buddy = h;
+  game.sat = 1;
+  game.satHeight = h.pos.y;
+  game.armed = false;
+}
+
+// The hand under the owl is as close to it as one that pets it, also right after it stopped being held out. So it can't
+// pet the owl before the two have been apart. gap: how far it is from the middle of the owl.
+export function holdsOwl(h, gap, host = game.buddy) {
+  if (h === host || game.clock - h.hosted < 0.3) h.perch = true;
+  else if (gap > 0.21) h.perch = false;
+  return h.perch;
+}
+
 // still held out for the owl. Headsets lose sight of a finger now and then, so that is fine for a moment
 export const stillOffered = h => h.flat || (h.astray < 0.7 && (h.palmed ? h.cup || h.lax : h.unseen < 0.5));
 // Headsets can report a hand where there is none, most often while the real one hangs down out of sight. So the owl

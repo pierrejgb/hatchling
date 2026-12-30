@@ -11,7 +11,7 @@ import { gapTo, hands, headPos, isController } from '../input/hands.js';
 import { sfx } from '../sound.js';
 import { menuSign } from '../menu/sign-tree.js';
 import { aimsAtThing, isCarrying, nearThing, nearToy } from '../input/reach.js';
-import { mayCallOwl, noteCall, perchOn, stillOffered } from '../input/palm.js';
+import { holdsOwl, mayCallOwl, noteCall, perchOn, stillOffered } from '../input/palm.js';
 import { bellRung, inButtonZone, nearBell } from '../input/press.js';
 import { enjoyPetting, inNest, noticePlayer } from '../owl/attention.js';
 import { dressUp } from './dress-up.js';
@@ -84,12 +84,14 @@ function answerBell(rings, hadBuddy, dt) {
 // Petting: a hand that reaches the owl. On a screen, a press that starts on the owl. gap: how far it is from the middle
 // of the owl.
 export function watchForPetting(h, gap, dt) {
+  const under = holdsOwl(h, gap);
   if (!h.active || h === game.buddy || isCarrying(h) || (h.flat && !h.pinch)) {
     h.petting = false;
   } else if (h.flat) {
     h.petting = h.petting || (h.down && gap < 0.1);
   } else {
     let pets =
+      !under &&
       gap < (h.petting ? 0.21 : 0.16) &&
       !owl.flying &&
       h.wait < 2 &&

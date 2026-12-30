@@ -59,6 +59,7 @@ export const hands = [0, 1, 2, 3, 4].map(i => ({
   unseen: 0, // seconds that a part of a bare hand has been missing
   astray: 0, // seconds outside the player's view
   hosted: -9, // when the owl was last on it or on its way to it
+  perch: false, // the owl sits on it, or did and hasn't left yet: it is close, but doesn't pet
 }));
 
 export const pressButton = (H, b) => {

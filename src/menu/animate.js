@@ -10,7 +10,7 @@ import { animateBell, bell } from './bell.js';
 import { animateWorm } from './worm.js';
 import { drawSign } from './draw.js';
 import { animateNestSigns, HANGING } from './nest-signs.js';
-import { animateDoneSign } from './done-sign.js';
+import { animateDoneSign, doneButton } from './done-sign.js';
 import { canSkip } from './menu.js';
 import { canPutAway } from '../games/play.js';
 import { hunt } from '../games/night-hunt.js';
@@ -32,7 +32,7 @@ export function animateMenu(dt) {
   );
   if (hides && Math.max(menu.size, menu.left) < 0.04) menuTree.rotation.y = side;
   animateBellSign(dt);
-  animateDoneSign(canPutAway(), dt);
+  animateDoneSign(canPutAway() || nestNow.includes(doneButton), dt);
   animateNestSigns(menu.left > 0.75 ? nestNow : nestNow.filter(b => !HANGING.includes(b)), dt);
   skipSign.out = game.grown ? 0 : menu.size;
   skipSign.g.visible = !game.grown;

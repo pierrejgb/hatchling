@@ -33,7 +33,6 @@ import { sfx } from '../sound.js';
 import {
   backSign,
   changeSigns,
-  doneSign,
   forgetNestPress,
   helpSign,
   nameNestSigns,
@@ -41,6 +40,7 @@ import {
   noneSign,
   plainSign,
 } from '../menu/nest-signs.js';
+import { doneButton } from '../menu/done-sign.js';
 import { isCarrying, nearThing } from '../input/reach.js';
 import { showPointer } from '../input/pointers.js';
 import { buttonPushed } from '../input/press.js';
@@ -133,7 +133,8 @@ const openEditor = () => setNestPhase('edit');
 // The signs that are there right now
 export function nestSignsOut() {
   if (game.stage !== 'nest' || menu.open || menu.u) return [];
-  if (cozy.phase === 'edit') return [...Object.values(changeSigns), doneSign, ...(plainIsOffered() ? [plainSign] : [])];
+  if (cozy.phase === 'edit')
+    return [...Object.values(changeSigns), doneButton, ...(plainIsOffered() ? [plainSign] : [])];
   if (cozy.phase !== 'choose') return [];
   return [
     ...(cozy.editing ? [backSign] : []),
@@ -316,12 +317,12 @@ function showWhereHandsPoint(hs) {
 
 function pressSigns(dt, hs) {
   const out = nestSignsOut();
-  const pushed = nestSigns.filter(b => buttonPushed(b, dt, out.includes(b) ? hs : []));
+  const pushed = [...nestSigns, doneButton].filter(b => buttonPushed(b, dt, out.includes(b) ? hs : []));
   for (const b of pushed) {
     if (!out.includes(b)) continue;
     const layer = NEST_LAYERS.find(l => changeSigns[l.id] === b);
     if (layer) changeLayer(layer.id);
-    else if (b === doneSign) finishEditing();
+    else if (b === doneButton) finishEditing();
     else if (b === backSign) backToEditor();
     else if (b === noneSign) placeMaterial(cozy.layer, NONE.id);
     else if (b === plainSign) emptyNest();

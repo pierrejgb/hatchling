@@ -15,7 +15,7 @@ import { inMeadow, intoRoom, nightWindow, SPOTS, WINDOW_RADIUS, windowView } fro
 import { grassMark } from '../world/meadow.js';
 import { PREY } from '../world/prey.js';
 import { hangPanel, NEST_SIGN } from '../panel.js';
-import { stillOffered } from '../input/palm.js';
+import { holdsOwl, stayOn, stillOffered } from '../input/palm.js';
 import { buttonPushed } from '../input/press.js';
 import { enjoyPetting } from '../owl/attention.js';
 import { addStamp } from '../menu/menu.js';
@@ -118,12 +118,7 @@ export function endHunt() {
     x.wait = 1.9;
   });
   hangPanel(NEST_SIGN, 0, 1);
-  if (h && owl.pos.distanceTo(h.seat) < 0.25) {
-    game.buddy = h;
-    game.sat = 1;
-    game.satHeight = h.pos.y;
-    game.armed = false;
-  }
+  if (h && owl.pos.distanceTo(h.seat) < 0.25) stayOn(h);
   if (hunt.round) {
     earnHat('detective hat');
     addStamp('hunt');
@@ -173,12 +168,13 @@ export function playNightHunt(frame) {
     hunt.hand = null;
   }
   for (const h of hands) {
+    const under = holdsOwl(h, gapTo(h, middle), hunt.hand);
     h.petting =
       !touch &&
       calm &&
       !menu.open &&
       h.active &&
-      h !== hunt.hand &&
+      !under &&
       !owl.flying &&
       !h.hot &&
       gapTo(h, middle) < (h.petting ? 0.21 : 0.16);

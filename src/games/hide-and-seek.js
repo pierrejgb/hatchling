@@ -14,7 +14,7 @@ import { sfx } from '../sound.js';
 import { plantTrees, rustle, trees } from '../world/trees.js';
 import { eyelids, eyelidState } from '../world/eyelids.js';
 import { panel } from '../panel.js';
-import { nearestHand, perchOn } from '../input/palm.js';
+import { nearestHand, perchOn, stayOn } from '../input/palm.js';
 import { bringPanel, caption } from '../caption.js';
 import { addStamp } from '../menu/menu.js';
 import { finishGame, setStage } from './play.js';
@@ -230,7 +230,7 @@ function found(round) {
 
   // 25 s: nobody gets stuck here
   if (seek.held > FOUND_PERCH_SECONDS || seek.t > 25) {
-    nextRound(round.rounds);
+    nextRound(round.rounds, landed ? h : null);
   }
 }
 
@@ -258,7 +258,8 @@ function sayFound({ touch, rounds, dots }, landed) {
   }
 }
 
-function nextRound(rounds) {
+// h: the hand that the owl sits on, or null
+function nextRound(rounds, h) {
   seek.round++;
   burst(headAt(), 20, GOLD);
   sfx.chime(seek.round + 1);
@@ -268,6 +269,7 @@ function nextRound(rounds) {
     addStamp('hide');
     if (game.grown) {
       finishGame('You win!', 'You found ' + firstName() + ' ' + rounds + ' times.');
+      if (h) stayOn(h);
     } else {
       endSeek();
       setStage('finale');

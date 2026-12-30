@@ -1,6 +1,6 @@
-// The signs of Cozy Nest: what to change, Done, Back and leaving something out on a branch on each side of the nest. Two
-// take turns where the bell hangs in between games: the one that empties the nest, and the one that lets the owl do the
-// placing.
+// The signs of Cozy Nest: what to change, Back and leaving something out on a branch on each side of the nest. Two take
+// turns where the bell hangs in between games: the one that empties the nest, and the one that lets the owl do the
+// placing. Done is the same sign as in Dress up and Fetch, see done-sign.js.
 
 import * as THREE from 'three';
 import { clamp, vec } from '../helpers.js';
@@ -10,6 +10,7 @@ import { addLeaves, buildTwig, growBranch } from '../world/branches.js';
 import { layerOf, nest, NEST_LAYERS, nestIsPlain, nowIn } from '../world/nest-catalog.js';
 import { makeHangingSign, makeSign, placeOnBranch, SIGN_SIZE } from './sign-tree.js';
 import { drawSign } from './draw.js';
+import { doneButton } from './done-sign.js';
 
 const board = new THREE.Group();
 root.add(board);
@@ -22,14 +23,13 @@ const [rimSign, beddingSign, trimSign] = [
   [1, 0, 0xf7c9d4],
 ].map(([side, row, color], i) => nestSign(side, row, color, NEST_LAYERS[i].change));
 export const changeSigns = { rim: rimSign, bedding: beddingSign, trim: trimSign };
-export const doneSign = nestSign(1, 1, 0xa5dfbf, 'Done');
 export const backSign = nestSign(-1, 0, 0xf1e2d0, 'Back');
 export const helpSign = makeHangingSign(0, null, 0xf6dd9a, 'Let the owl help');
 // this layer stays empty, and so does the whole nest
 export const noneSign = nestSign(-1, 1, 0xf1e2d0, 'No rim');
 export const plainSign = makeHangingSign(0, null, 0xf1e2d0, 'Plain nest');
 export const HANGING = [helpSign, plainSign];
-export const nestSigns = [rimSign, beddingSign, trimSign, doneSign, backSign, noneSign, helpSign, plainSign];
+export const nestSigns = [rimSign, beddingSign, trimSign, backSign, noneSign, helpSign, plainSign];
 nestSigns.forEach(b => {
   b.rivals = nestSigns;
 });
@@ -80,7 +80,7 @@ export function animateNestSigns(out, dt) {
 
 // a press that isn't over yet comes to nothing
 export function forgetNestPress(wait = 0) {
-  nestSigns.forEach(b => {
+  [...nestSigns, doneButton].forEach(b => {
     b.going = 0;
     b.wait = Math.max(b.wait, wait);
     b.ahead.clear();

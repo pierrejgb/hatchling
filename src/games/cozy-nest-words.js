@@ -7,6 +7,7 @@ import { heldOffer } from '../world/nest-offers.js';
 import { SIGN_AT } from '../menu/state.js';
 import { hands } from '../input/hands.js';
 import { helpSign, noneSign, plainSign } from '../menu/nest-signs.js';
+import { doneButton } from '../menu/done-sign.js';
 import { caption } from '../caption.js';
 import { guide } from './guide.js';
 import { cozy, helpIsOffered, nestSignsOut, owlHelps } from './cozy-nest.js';
@@ -44,6 +45,10 @@ function sayEdit({ touch, ctrl }, first) {
   if (plainSign.hot && nestSignsOut().includes(plainSign)) {
     if (nestIsPlain()) caption('Put it back?', 'The nest will be as it was before.', -1, 3);
     else caption('Plain nest?', 'This takes everything out. You can still put it back.', -1, 3);
+    return;
+  }
+  if (doneButton.hot && nestSignsOut().includes(doneButton)) {
+    caption('Done?', 'The nest stays the way it is.', -1, 3);
     return;
   }
   const how =

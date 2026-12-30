@@ -11,7 +11,7 @@ import { burst, GOLD } from '../world/sparks.js';
 import { menu } from '../menu/state.js';
 import { hands, hasBareHands, hasTrackedHands, headDir, headPos, MOUSE } from '../input/hands.js';
 import { sfx } from '../sound.js';
-import { nearestHand, perchOn } from '../input/palm.js';
+import { nearestHand, perchOn, stayOn } from '../input/palm.js';
 import { caption } from '../caption.js';
 import { addStamp } from '../menu/menu.js';
 import { finishGame, setStage } from './play.js';
@@ -304,11 +304,6 @@ function perch({ dt, hs, touch, c }) {
   // 15 s: nobody gets stuck here
   if (c.held > 2 || c.t > 15) {
     finishGame('What a memory!', 'You copied every move.');
-    if (landed) {
-      game.buddy = h;
-      game.sat = 1;
-      game.satHeight = h.pos.y;
-      game.armed = false;
-    }
+    if (landed) stayOn(h);
   }
 }

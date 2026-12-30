@@ -272,7 +272,7 @@ function nestActions(add) {
         nestIsPlain() ? 'The nest will be as it was before.' : 'Take everything out. You can still put it back.',
       );
     }
-    add('nest-done', 'Done', () => finishEditing());
+    add('nest-done', 'Done', () => finishEditing(), false, 'The nest stays the way it is.');
   }
   addMenu(add);
 }
