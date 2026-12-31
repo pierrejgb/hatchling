@@ -80,9 +80,9 @@ function makePageButton(key) {
   b.type = 'button';
   b.dataset.key = key;
   b.append(document.createElement('span'), document.createElement('small'));
-  // a key that is held down chooses once, not again for every layer
+  // a key that is held down chooses once, not again for every layer or for the question about a new egg
   b.onkeydown = e => {
-    if (e.repeat && e.key === 'Enter' && key.startsWith('nest-')) e.preventDefault();
+    if (e.repeat && e.key === 'Enter' && /^(nest-|keep$|sure$)/.test(key)) e.preventDefault();
   };
   b.onclick = () => {
     if (!b.act || b.act.off || page.halted) return;
@@ -102,6 +102,9 @@ function nameButton(b, a) {
   if (more.textContent !== a.more) more.textContent = a.more;
   more.hidden = !a.more;
   b.act = a;
+  if (a.opens !== null && b.getAttribute('aria-expanded') !== String(a.opens)) {
+    b.setAttribute('aria-expanded', String(a.opens));
+  }
   if (b.getAttribute('aria-disabled') !== String(!!a.off)) b.setAttribute('aria-disabled', String(!!a.off));
 }
 
@@ -131,7 +134,7 @@ export function updatePage(gone) {
         buttons.get(document.activeElement.dataset.key)?.act?.more) ||
       '';
     const said = byId('words').textContent;
-    const more = about.startsWith(said) ? about.slice(said.length).trim() : about;
+    const more = said.includes(about) ? '' : about.startsWith(said) ? about.slice(said.length).trim() : about;
     if (byId('more').textContent !== more) byId('more').textContent = more;
   }
   placeButtons();

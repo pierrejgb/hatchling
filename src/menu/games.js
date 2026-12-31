@@ -143,16 +143,30 @@ export const ICONS = {
   },
 };
 
-// at: which side of the owl the sign is on, and how far down; away: for things that stay out until their Done sign puts
-// them away, what happens then; stop: what happens when a game is stopped in the menu, if it isn't the usual
+// In the order of the signs: down the left branch, then down the right one. The buttons on the page follow it too.
+// at: which side of the owl the sign is on, and its row; goOn: what a player goes back to when the menu closes, if it
+// isn't 'playing' with the title; done: what the Done sign does, for games that have one; stays: it stays out until the
+// Done sign puts it away; stop: what happens when a game is stopped in the menu, if it isn't the usual
 export const GAMES = [
   {
     id: 'dress',
-    at: [-1, 0],
+    at: [-1, 3],
     title: 'Dress up',
     color: 0xf9cfae,
     about: n => 'Try hats, glasses and more on ' + n + '.',
-    away: n => 'The clothes go away. ' + n + ' keeps what it has on.',
+    goOn: n => 'dressing up ' + n,
+    done: n => 'Put away the clothes. ' + n + ' keeps the outfit.',
+    stays: true,
+  },
+  {
+    id: 'nest',
+    at: [-1, 0],
+    title: 'Cozy Nest',
+    color: 0xe3cba4,
+    about: n => 'Make a nest with ' + n + '.',
+    goOn: () => 'building your nest',
+    done: n => 'Finish decorating ' + n + "'s nest.",
+    stop: () => 'The nest stays the way it is.',
   },
   {
     id: 'fetch',
@@ -160,28 +174,8 @@ export const GAMES = [
     title: 'Fetch',
     color: 0xbfe5d0,
     about: n => 'Toss a toy mouse, and ' + n + ' brings it back.',
-    away: () => 'The toy mouse goes away for now.',
-  },
-  {
-    id: 'hunt',
-    at: [1, 0],
-    title: 'Night hunt',
-    color: 0xccd4f8,
-    about: n => 'Send ' + n + ' out into a moonlit meadow.',
-  },
-  {
-    id: 'hide',
-    at: [1, 1],
-    title: 'Hide and seek',
-    color: 0xd3e6a8,
-    about: n => n + ' hides in the trees around you. Can you find it?',
-  },
-  {
-    id: 'stars',
-    at: [1, 2],
-    title: 'Stars',
-    color: 0xfde08d,
-    about: n => 'Hang stars in your room for ' + n + ' to catch.',
+    done: () => 'Put away the toy mouse.',
+    stays: true,
   },
   {
     id: 'copy',
@@ -191,15 +185,33 @@ export const GAMES = [
     about: n => 'Copy what ' + n + ' does. Can you remember all the moves?',
   },
   {
-    id: 'nest',
-    at: [-1, 3],
-    title: 'Cozy Nest',
-    color: 0xe3cba4,
-    about: n => 'Make a nest with ' + n + '.',
-    stop: () => 'The nest stays the way it is.',
+    id: 'stars',
+    at: [1, 0],
+    title: 'Stars',
+    color: 0xfde08d,
+    about: n => 'Hang stars in your room for ' + n + ' to catch.',
+  },
+  {
+    id: 'hide',
+    at: [1, 1],
+    title: 'Hide and seek',
+    color: 0xd3e6a8,
+    about: n => n + ' hides in the trees around you. Can you find it?',
+  },
+  {
+    id: 'hunt',
+    at: [1, 2],
+    title: 'Night hunt',
+    color: 0xccd4f8,
+    about: n => 'Send ' + n + ' out into a moonlit meadow.',
+    goOn: () => 'the night hunt',
+    done: n => 'Bring ' + n + ' home from the hunt.',
   },
   { id: 'egg', title: 'New egg', color: 0xf1e2d0, about: () => 'Start over and hatch a new owl.' },
 ];
+
+// The order in which the worm suggests what has no stamp yet. It has nothing to do with where the signs are
+export const ADVISED = ['dress', 'fetch', 'nest', 'copy', 'hunt', 'stars', 'hide'];
 
 export const STAMPED = GAMES.filter(x => x.at);
 

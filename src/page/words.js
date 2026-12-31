@@ -1,8 +1,8 @@
 // What the captions say on the page.
 
-import { SPOTS } from '../world/night-window.js';
 import { nameKnown } from '../owl/links.js';
-import { stampsText } from '../menu/menu.js';
+import { SPOTS } from '../world/night-window.js';
+import { INVITATION } from '../menu/menu-words.js';
 import { seek } from '../games/hide-and-seek.js';
 import { MOVE_WORDS } from '../games/copycat.js';
 import { hunt } from '../games/night-hunt.js';
@@ -80,10 +80,11 @@ export const PAGE_WORDS = {
       'Open the menu to choose a game. Or ring the bell to call ' + first + '.',
     ],
   },
-  menu: { buttons: v => 'Choose one. ' + stampsText(v), mouse: v => 'Tap one. ' + stampsText(v) },
+  // how: it says how to choose. A screen reader hears about each visit once, whatever the caption says after that
+  menu: { buttons: v => (v.how ? 'Choose a game.' : undefined), aloud: v => [INVITATION, v.hello] },
 
   // the button that has the focus says the rest itself
-  sign: { aloud: v => ['What shall we play?', 'Choose one. ' + stampsText(v)] },
+  sign: { aloud: v => [INVITATION, v.hello] },
   perched: { buttons: (v, first) => first + ' is sitting on your hand.' },
   gift: { buttons: (v, first) => first + ' is sitting on your hand with the mouse.' },
   back: { buttons: 'Hold out your hand, or toss the mouse again.' },

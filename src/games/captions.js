@@ -6,8 +6,7 @@ import { FAVORITES } from '../owl/links.js';
 import { toy } from '../world/toy-mouse.js';
 import { SIGN_AT } from '../menu/state.js';
 import { hasBareHands } from '../input/hands.js';
-import { gameOf } from '../menu/games.js';
-import { doneButton } from '../menu/done-sign.js';
+import { sayDone } from '../menu/done-sign.js';
 import { caption } from '../caption.js';
 import { canPutAway } from './play.js';
 import { guide } from './guide.js';
@@ -18,7 +17,7 @@ import { moves } from './owl-moves.js';
 export function sayWhatHappens(talk) {
   const { pal, now, first } = talk;
   if (pal === 'carry') sayCarry(talk);
-  else if (doneButton.hot && canPutAway()) caption('Done?', gameOf(game.activity).away(first), 5);
+  else if (canPutAway() && sayDone()) return;
   else if (pal === 'wow') sayWow(talk);
   else if (now && pal !== 'toy' && pal !== 'fetch') {
     caption('A new hat!', now.hat.prize.won(first) + (game.activity === 'dress' ? '' : ' Look in the menu.'), 5);
@@ -176,9 +175,7 @@ function sayWhatNext({ bored, touch, ctrl, how, first }) {
       (asleep ? first + ' is asleep. ' : '') +
         how.open +
         ' Or ring the bell to ' +
-        (asleep ? 'wake ' : 'call ') +
-        first +
-        '.',
+        (asleep ? 'wake it.' : 'call ' + first + '.'),
       5,
       5,
       { id: 'choose', asleep, bored },

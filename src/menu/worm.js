@@ -8,6 +8,7 @@ import { scratch } from '../world/sparks.js';
 import { menu } from './state.js';
 import { SOLO } from './games.js';
 import { menuSign, signs } from './sign-tree.js';
+import { wormWaits } from './menu.js';
 
 // The worm
 const worm = new THREE.Group();
@@ -74,7 +75,7 @@ export function animateWorm(picked, asks, dt) {
   const home = there ? goal : [...signs, menuSign].find(b => b.g === worm.parent);
   const s = home.game?.at?.[0] ?? 0;
   const peek = menuSign.lit > 0.2 ? 0.42 : game.clock % 7 < 2.4 && !SOLO.includes(game.activity) ? 0.3 : 0;
-  const up = !there || menu.u % 1 ? 0 : !menu.open ? peek : asks || home.out < 0.9 ? 0 : 1;
+  const up = !there || menu.u % 1 ? 0 : !menu.open ? peek : asks || home.out < 0.9 || wormWaits() ? 0 : 1;
   menu.rise += (up - menu.rise) * (1 - Math.exp((up > menu.rise ? -7 : -14) * dt));
   worm.visible = menu.rise > 0.02;
   if (!worm.visible) return;
@@ -100,8 +101,8 @@ export function animateWorm(picked, asks, dt) {
   wormHead.position.copy(curve(1)).add(vec(s * 0.004, 0.009, 0.002).multiplyScalar(full));
   wormHead.scale.setScalar(full);
   turnWormHead(look, s, dt);
-  const talk = menu.open && !asks && r > 0.8 ? 1 : 0;
-  menu.talk = (menu.talk ?? 0) + (talk - (menu.talk ?? 0)) * (1 - Math.exp(-10 * dt));
+  const talk = menu.open && !asks && !menu.hush && r > 0.8 ? 1 : 0;
+  menu.talk += (talk - menu.talk) * (1 - Math.exp(-(talk ? 6 : 10) * dt));
   wormBubble.m.visible = menu.talk > 0.03;
   wormBubble.m.scale.setScalar(Math.max(0.001, menu.talk));
   wormBubble.m.position.copy(wormHead.position).add(vec(s * 0.012, 0.016 + 0.0225 * menu.talk, 0.004));

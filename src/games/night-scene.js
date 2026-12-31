@@ -8,9 +8,6 @@ import { camera, renderer, scene, skyLight, sunLight } from '../scene.js';
 import { beakGrip, head, owlModel } from '../owl/model.js';
 import { mouthAt, owl } from '../owl/state.js';
 import { scratch } from '../world/sparks.js';
-import { leaveSign } from '../world/buttons.js';
-import { branchSizes } from '../world/branches.js';
-import { menu } from '../menu/state.js';
 import { headWorld } from '../input/hands.js';
 import {
   cutByWindow,
@@ -45,14 +42,6 @@ export function warmUpCut() {
     /* it gets ready later instead */
   }
   cutByWindow(false);
-}
-
-// ends the hunt early. It hangs at the window while there is something to leave
-export function animateLeaveSign() {
-  leaveSign.out =
-    hunt.phase === 'dawn' ? 0 : Math.min(hunt.size, 1 - Math.max(branchSizes.dress, branchSizes.fetch, menu.u));
-  leaveSign.g.visible = leaveSign.out > 0.02;
-  leaveSign.g.scale.setScalar(Math.max(0.001, leaveSign.out));
 }
 
 export function animateNight(dt) {

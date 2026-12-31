@@ -20,16 +20,28 @@ export const menu = {
   u: 0, // 0 folded away, 1 grown
   size: 0, // of the twig with the menu sign
   left: 0, // of the other twig
+  here: 1, // how far the menu sign itself is there
   page: 'main', // or 'sure': the question about a new egg
   t: 0, // seconds this page has been out
   asked: false, // the player pressed a button that opens or closes it
   later: 0, // seconds until it opens by itself
-  over: null, // the sign that somebody points at
+  over: null, // the sign that the player looks into: a hand points at it, or its button has the focus
+  next: null, // the one that takes its place, if the hand stays there
+  steady: 0, // seconds that hand has been there
+  parked: 0, // above 0: the hand that opened it hasn't left the Menu sign yet, so that doesn't count as looking into it
+  rest: 0, // seconds since the player last looked into a sign or pressed anything
+  hush: 0, // seconds left in which the worm keeps quiet, because the player is looking at another sign
+  knows: false, // the player has chosen something from it before, so it needn't explain itself
+  visit: 0, // how often it was opened since then
+  tell: null, // what to say about a new stamp once it is pressed: { title, text }. seconds: for how long, if not the usual
+  news: null, // that, while it is being said: { title, text, t }
+  hello: '', // what a screen reader is told about this visit, once
   pick: null, // the game the worm suggests
   inked: new Set(), // the stamps that have been seen
   rise: 0, // how far the worm has come out
   side: 0, // which way it faces
   look: vec(), // what the owl looks at
+  talk: 0, // how far the worm's speech bubble has come out
   trail: null, // sparkles that lead a player who has turned away back to it
   saying: false, // the caption comes from the menu itself
 };

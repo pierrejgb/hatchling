@@ -90,6 +90,7 @@ import './src/input/in-the-way.js';
 import { movePanel } from './src/caption.js';
 import './src/owl/attention.js';
 import { animateOwl } from './src/owl/motion.js';
+import './src/menu/menu-words.js';
 import './src/menu/menu.js';
 import { animateMenu } from './src/menu/animate.js';
 
@@ -118,7 +119,7 @@ import { animateEyelids } from './src/games/hide-and-seek.js';
 import './src/games/copycat.js';
 import './src/games/night-hunt.js';
 import './src/games/night-hunt-phases.js';
-import { animateLeaveSign, animateNight } from './src/games/night-scene.js';
+import { animateNight } from './src/games/night-scene.js';
 import { animateNest } from './src/games/cozy-nest.js';
 import './src/games/cozy-nest-owl.js';
 import './src/games/cozy-nest-words.js';
@@ -169,7 +170,6 @@ const stepGame = dt => {
   animateTrees(dt);
   animateHats(dt);
   animateMenu(dt);
-  animateLeaveSign();
   animateToy(dt);
   animateNight(dt);
   animateEyelids(dt);

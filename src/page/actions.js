@@ -6,7 +6,6 @@ import { rand, vec } from '../helpers.js';
 import { firstName } from '../owl/links.js';
 import { owl } from '../owl/state.js';
 import { hoppers } from '../world/grasshoppers.js';
-import { leaveSign } from '../world/buttons.js';
 import { hats } from '../world/hats.js';
 import { branchSizes } from '../world/branches.js';
 import { toy } from '../world/toy-mouse.js';
@@ -16,17 +15,18 @@ import { hands, MOUSE } from '../input/hands.js';
 import { sfx } from '../sound.js';
 import { rustle, trees } from '../world/trees.js';
 import { inMeadow, intoRoom, SPOTS } from '../world/night-window.js';
-import { gameOf, SOLO } from '../menu/games.js';
 import { keepSign, signs, skipSign, sureSign } from '../menu/sign-tree.js';
 import { bell } from '../menu/bell.js';
+import { doneButton, doneText } from '../menu/done-sign.js';
 import { hatIsOut } from '../input/reach.js';
 import { pilot, pilotOff } from '../input/pilot.js';
-import { canSkip, stopsHere, stopText } from '../menu/menu.js';
+import { closeText, stopsHere, stopText } from '../menu/menu-words.js';
+import { canSkip } from '../menu/menu.js';
 import { canPutAway, putAway } from '../games/play.js';
+import { HAND_AT, handIsDone, landing, letFly, petOnHand } from '../games/first-landing.js';
 import { seek } from '../games/hide-and-seek.js';
 import { copycat } from '../games/copycat.js';
-import { HAND_AT, handIsDone, landing, letFly, petOnHand } from '../games/first-landing.js';
-import { hunt } from '../games/night-hunt.js';
+import { canLeaveHunt, hunt } from '../games/night-hunt.js';
 import { sendOwl } from '../games/night-hunt-phases.js';
 import {
   backToEditor,
@@ -41,11 +41,12 @@ import {
 import { hidingTree, rustlingSpot, SPOT_NAMES, TREE_NAMES } from './words.js';
 import { addJob, feedGrasshopper, holdHand, MOVES_AT, pressSign, tossToyTo, wearHat } from './jobs.js';
 
-// Returns [{ key, label, run, off: not at this moment, more: a few words about it }]. Nothing at
-// all: the last buttons stay, switched off, until there is something new.
+// Returns [{ key, label, run, off: not at this moment, more: a few words about it, opens: for the Menu button, whether
+// the menu is open }]. Nothing at all: the last buttons stay, switched off, until there is something new.
 export function possibleActions() {
   const list = [];
-  const add = (key, label, run, off = false, more = '') => list.push({ key, label, run, off, more });
+  const add = (key, label, run, off = false, more = '', opens = null) =>
+    list.push({ key, label, run, off, more, opens });
   if (game.trial || game.paused) return list;
   if (menu.open) menuActions(add);
   else STAGE_ACTIONS[game.stage]?.(add);
@@ -67,11 +68,13 @@ const STAGE_ACTIONS = {
   },
 };
 
+const askForMenu = () => {
+  menu.asked = true;
+};
+
 function addMenu(add) {
   if (game.grown) {
-    add('menu', 'Menu', () => {
-      menu.asked = true;
-    });
+    add('menu', 'Menu', askForMenu, false, 'Open the menu to choose a game.', false);
   }
 }
 
@@ -86,11 +89,17 @@ function addBell(add, label, off = false) {
 function menuActions(add) {
   const first = firstName();
   if (menu.page === 'sure') {
-    add('keep', 'Keep playing with ' + first, () => pressSign(keepSign));
-    add('sure', 'Start over with a new egg', () => {
-      pilotOff();
-      pressSign(sureSign);
-    });
+    add('keep', 'Keep ' + first, () => pressSign(keepSign), false, 'Go back to ' + first + '. Nothing changes.');
+    add(
+      'sure',
+      'New egg',
+      () => {
+        pilotOff();
+        pressSign(sureSign);
+      },
+      sureSign.wait > 0,
+      'Say goodbye to ' + first + ' and start over.',
+    );
     return;
   }
   for (const b of signs) {
@@ -108,9 +117,7 @@ function menuActions(add) {
         : about(first) + (stamps.has(id) ? ' You have this stamp.' : ''),
     );
   }
-  add('close', SOLO.includes(game.activity) ? 'Keep playing (close the menu)' : 'Close the menu', () => {
-    menu.asked = true;
-  });
+  add('close', 'Menu', askForMenu, false, closeText(first), true);
 }
 
 function eggActions(add) {
@@ -272,7 +279,7 @@ function nestActions(add) {
         nestIsPlain() ? 'The nest will be as it was before.' : 'Take everything out. You can still put it back.',
       );
     }
-    add('nest-done', 'Done', () => finishEditing(), false, 'The nest stays the way it is.');
+    add('nest-done', 'Done', () => finishEditing(), false, doneText());
   }
   addMenu(add);
 }
@@ -282,7 +289,7 @@ function huntActions(add) {
   [3, 0, 2, 1, 4].forEach(i =>
     add('spot-' + i, 'Send ' + firstName() + ' ' + SPOT_NAMES[i].replace(',', ''), () => sendToSpot(i), wait),
   );
-  add('leave', 'All done: stop the hunt', () => pressSign(leaveSign), !['listen', 'back', 'eat'].includes(hunt.phase));
+  add('leave', 'Done', () => pressSign(doneButton), !canLeaveHunt() || doneButton.out < 0.9, doneText());
   addMenu(add);
 }
 
@@ -322,7 +329,7 @@ function freeActions(add) {
       }),
     away || pilot.now?.id === 'pet',
   );
-  if (canPutAway()) add('done', 'Done', donePlaying, false, gameOf(game.activity).away(first));
+  if (canPutAway()) add('done', 'Done', donePlaying, false, doneText());
   addMenu(add);
 }
 

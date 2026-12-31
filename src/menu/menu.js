@@ -8,38 +8,36 @@ import { firstName } from '../owl/links.js';
 import { burst, GOLD } from '../world/sparks.js';
 import { earnHat, hats } from '../world/hats.js';
 import { bellCall, menu, stamps } from './state.js';
-import { gaze, hands, headPos, isController, turnedFrom } from '../input/hands.js';
+import { gaze, hands, headPos, turnedFrom } from '../input/hands.js';
 import { sfx } from '../sound.js';
-import { gameOf, GAMES, INK, SOLO, STAMPED } from './games.js';
+import { ADVISED, gameOf, GAMES, INK, STAMPED } from './games.js';
 import { keepSign, menuSign, menuTree, signs, sureSign } from './sign-tree.js';
 import { wormBubble } from './worm.js';
 import { drawSigns } from './draw.js';
 import { showPointer } from '../input/pointers.js';
 import { buttonPushed } from '../input/press.js';
-import { caption } from '../caption.js';
 import { noticePlayer } from '../owl/attention.js';
+import { greetInMenu, sayMenu, stopsHere } from './menu-words.js';
 import { playGame, putThingsBack, stopGame } from '../games/play.js';
 import { leadWithSparkles } from '../games/guide.js';
 import { focusKey } from '../page/speech.js';
 
-// what the worm suggests
+// what the worm suggests: a hat that is new, or else the first game without a stamp
 const suggestedGame = () =>
   hats.some(x => x.isNew) && game.activity !== 'dress'
     ? gameOf('dress')
-    : (STAMPED.find(x => !stamps.has(x.id) && x.id !== game.activity) ?? null);
-
-// The signs always keep their names. What choosing the game that is being played does: it stops, or for things with a
-// Done sign, the menu only closes and they come out again
-export const stopsHere = x => x.id === game.activity && !x.away;
-export const stopText = (x, first) => x.stop?.(first) ?? first + ' comes back to the nest.';
+    : (gameOf(ADVISED.find(id => !stamps.has(id) && id !== game.activity)) ?? null);
 
 // one rule for the painted sign and the button: until the egg hatches
 export const canSkip = () => !game.grown && (game.stage === 'ready' || game.stage === 'warm');
 
+const NEWS_SECONDS = 2.2; // for a new stamp
+
 export function openMenu() {
   putThingsBack();
   game.idle = bellCall.t = 0;
-  Object.assign(menu, { open: true, t: 0, later: 0, page: 'main', over: null, pick: suggestedGame(), trail: null });
+  Object.assign(menu, { open: true, later: 0, pick: suggestedGame(), trail: null, news: null });
+  greetInMenu();
   game.newHats = [];
   hands.forEach(h => {
     h.done = h.pinch;
@@ -90,8 +88,8 @@ export function openMenu() {
 }
 
 function turnMenuTo(page) {
-  menu.page = page;
-  menu.t = 0;
+  Object.assign(menu, { page, t: 0, over: null, next: null, steady: 0, rest: 0, hush: 0, parked: 0.4 });
+  keepSign.title = 'Keep ' + firstName();
   [...signs, sureSign, keepSign, menuSign].forEach(b => {
     b.wait = 0.55;
     b.going = 0;
@@ -101,8 +99,7 @@ function turnMenuTo(page) {
 }
 
 export function closeMenu() {
-  menu.open = false;
-  menu.over = null;
+  Object.assign(menu, { open: false, over: null, tell: null, news: null });
   menuSign.wait = 0.6;
   menuSign.ahead.clear();
   game.idle = game.activityTime = 0;
@@ -116,37 +113,10 @@ export function closeMenu() {
   sfx.grow();
 }
 
-export const stampsText = ({ got, of }) =>
-  got < of ? got + ' of ' + of + ' stamps. Collect them all for a crown!' : 'You have every stamp!';
-
 export function addStamp(id) {
   stamps.add(id);
   if (STAMPED.every(x => stamps.has(x.id))) earnHat('crown');
 }
-
-// how to press something, in the words for what this player holds
-export const howToPress = (hs, touch) => {
-  const ctrl = hs.some(isController);
-  return {
-    pick:
-      touch && !game.pointing
-        ? 'Tap one.'
-        : game.pointing
-          ? 'Look at one and pinch.'
-          : ctrl
-            ? 'Touch one, or point and squeeze the trigger.'
-            : 'Touch one, or point at it and pinch.',
-    open:
-      touch && !game.pointing
-        ? 'Tap the Menu sign to choose a game.'
-        : game.pointing
-          ? 'Look at the Menu sign and pinch.'
-          : ctrl
-            ? 'Point at the Menu sign and squeeze the trigger' +
-              (hs.some(h => isController(h) && h.src.gamepad?.buttons.length > 5) ? ', or press B or Y.' : '.')
-            : 'Touch the Menu sign, or point at it and pinch.',
-  };
-};
 
 // The open menu. Returns true when the player really wants a new egg.
 export function browseMenu(dt, hs, touch) {
@@ -164,9 +134,12 @@ export function browseMenu(dt, hs, touch) {
       if (h.dir.angleTo(middle.clone().sub(h.origin)) < 0.8) showPointer(h, 0.45);
     }
   }
-  const { hit, over } = watchSigns(dt, hs, sureNow);
-  if (over && over !== menu.over) sfx.tick();
-  sayMenu(over, { away, sureNow, hs, touch });
+  const { hit, aimed } = watchSigns(dt, hs, sureNow);
+  if (!menuSign.hot && !hs.some(h => h.done)) menu.parked = Math.max(0, menu.parked - dt);
+  lookIntoSign(aimed === menuSign && menu.parked ? null : aimed, dt);
+  if (hs.some(h => h.down)) menu.rest = 0;
+  tellNews(dt);
+  sayMenu({ away, hs, touch });
   const fresh = [...stamps].find(x => !menu.inked.has(x)); // new stamps are pressed onto the signs one by one
   if (fresh && !sureNow && !away && menu.t > 0.7 && (menu.inkAt ?? 0) < game.clock) {
     pressStamp(fresh);
@@ -187,49 +160,57 @@ function leadBack(away, middle, dt) {
   }
 }
 
-// hit: the sign that was pressed. over: the one that somebody points at
+// hit: the sign that was pressed. aimed: the one that somebody points at
 function watchSigns(dt, hs, sureNow) {
   let hit = null;
-  let over = null;
-  for (const b of sureNow ? [sureSign, keepSign, menuSign] : [...signs, menuSign]) {
+  let aimed = null;
+  for (const b of sureNow ? [sureSign, keepSign] : [...signs, menuSign]) {
     if (buttonPushed(b, dt, hs, true)) hit = b;
-    if (b.hot) over = b;
+    if (b.hot) aimed = b;
   }
-  return { hit, over };
+  return { hit, aimed };
 }
 
-// This caption stays while the menu is open.
-const say = (...a) => {
-  menu.saying = true;
-  caption(...a);
-  menu.saying = false;
-};
+// the sign that belongs to a button on the page, if it is out
+const signOfKey = key =>
+  menu.page === 'sure'
+    ? { keep: keepSign, sure: sureSign }[key]
+    : key === 'close'
+      ? menuSign
+      : signs.find(b => 'game-' + b.game.id === key);
 
-function sayMenu(over, { away, sureNow, hs, touch }) {
-  const first = firstName();
-  const key = over ? null : focusKey();
-  const chosen = key && (key === 'close' ? menuSign : signs.find(b => 'game-' + b.game.id === key));
-  const got = { got: stamps.size, of: STAMPED.length };
-  const step = chosen && { id: 'sign', ...got };
-
-  const shown = over ?? chosen ?? null;
-  menu.over = shown;
-  const id = shown?.game?.id;
-  if (shown) lookAtSign(shown);
-  if (away) {
-    say('This way!', 'Follow the sparkles back to the nest to choose.', 5);
-  } else if (sureNow) {
-    say('Start over?', 'This says goodbye to ' + first + ' and starts with a new egg.', 5);
-  } else if (id && stopsHere(shown.game)) {
-    say('Stop playing?', stopText(shown.game, first), 5, 5, step);
-  } else if (id) {
-    say(shown.title, shown.game.about(first), 5, 5, step);
-  } else if (chosen) {
-    say('Close the menu?', 'Go back to ' + (SOLO.includes(game.activity) ? 'the game' : first) + '.', 5, 5, step);
-  } else {
-    say('What shall we play?', howToPress(hs, touch).pick + ' ' + stampsText(got), 5, 5, { id: 'menu', ...got });
+// Which sign the player looks into (menu.over): it lights up at once, but the caption, the owl and the worm only follow
+// when the hand stays there for a moment, and stay with it when the hand slips off for a moment. aimed: the one that a
+// hand points at. Without one, the button that has the focus counts
+function lookIntoSign(aimed, dt) {
+  const now = aimed ?? signOfKey(focusKey()) ?? null;
+  const was = menu.over;
+  menu.steady = now === menu.next ? menu.steady + dt : 0;
+  menu.next = now;
+  if (now !== was && menu.steady >= (now && !aimed ? 0 : now ? 0.08 : 0.3)) {
+    menu.over = now;
+    if (aimed) sfx.tick();
   }
+  menu.rest = menu.over || menu.u < 1 ? 0 : menu.rest + dt;
+
+  // The worm lets the player look at other signs in peace. The focus is always on some button, so there only moving it
+  // counts
+  const other = menu.over && menu.over.game !== menu.pick;
+  if (other && aimed) menu.hush = 1.2;
+  else if (other && was && was !== menu.over) menu.hush = 2.5;
+  else menu.hush = Math.max(0, menu.hush - dt);
+  if (menu.over) lookAtSign(menu.over);
 }
+
+// a new stamp gets a moment of its own
+function tellNews(dt) {
+  if (!menu.news) return;
+  menu.news.t += dt;
+  if (menu.news.t > (menu.news.seconds ?? NEWS_SECONDS)) menu.news = null;
+}
+
+// The worm waits until the player has seen a first menu, and until new stamps have been talked about
+export const wormWaits = () => !!(menu.tell || menu.news) || menu.t < (menu.knows ? 0 : 2);
 
 // a little in front of the sign, or the owl would have to turn its head too far
 function lookAtSign(b) {
@@ -241,6 +222,8 @@ function lookAtSign(b) {
 function pressStamp(fresh) {
   menu.inked.add(fresh);
   menu.inkAt = game.clock + 0.45;
+  if (menu.tell) menu.news = { ...menu.tell, t: 0 };
+  menu.tell = null;
   const b = signs.find(x => x.game.id === fresh);
   drawSigns();
   b.cap.position.z = -0.005;
@@ -256,6 +239,7 @@ function chooseSign(hit) {
     turnMenuTo('sure');
   } else {
     const stop = stopsHere(hit.game);
+    menu.knows = true;
     closeMenu();
     if (stop) {
       stopGame();

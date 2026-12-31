@@ -12,6 +12,7 @@ import { hasBareHands, headPos, headWorld } from '../input/hands.js';
 import { sfx } from '../sound.js';
 import { intoRoom, nightWindow, PERCH_AT, toWindowSpace, WINDOW_RADIUS, windowView } from '../world/night-window.js';
 import { grassMark } from '../world/meadow.js';
+import { sayDone } from '../menu/done-sign.js';
 import { showPointer } from '../input/pointers.js';
 import { nearestHand, perchOn } from '../input/palm.js';
 import { caption } from '../caption.js';
@@ -110,6 +111,7 @@ function listen({ dt, hs, touch, ctrl }) {
 }
 
 function sayListen(touch, ctrl) {
+  if (sayDone()) return;
   const squeeze = game.pointing ? 'pinch' : touch ? 'tap' : ctrl ? 'squeeze the trigger' : 'pinch';
   const step = { id: 'rustle', spot: rustlingSpot(), near: page.asked === 'hunt' + hunt.round };
   if (hunt.miss) {
@@ -179,15 +181,17 @@ function bringBack({ dt, hs, touch }) {
       );
   hunt.hand = h;
   rest();
-  caption(
-    'Got it!',
-    firstName() +
-      ' is bringing back ' +
-      hunt.prey.thing +
-      '. ' +
-      (touch ? '' : hasBareHands() ? 'Hold out your hand, palm up!' : 'Hold out your hand!'),
-    5,
-  );
+  if (!sayDone()) {
+    caption(
+      'Got it!',
+      firstName() +
+        ' is bringing back ' +
+        hunt.prey.thing +
+        '. ' +
+        (touch ? '' : hasBareHands() ? 'Hold out your hand, palm up!' : 'Hold out your hand!'),
+      5,
+    );
+  }
   if (!h && !touch) {
     guide(
       headPos
@@ -204,7 +208,7 @@ function bringBack({ dt, hs, touch }) {
 
 function eat({ dt }) {
   rest();
-  caption(hunt.prey.title, hunt.prey.fact, 5);
+  if (!sayDone()) caption(hunt.prey.title, hunt.prey.fact, 5);
   if (hunt.t > 0.7 && hunt.t - dt <= 0.7) {
     sfx.munch();
     owl.chew = 1;

@@ -102,7 +102,7 @@ export function putThingsBack() {
 
 // Dress up and Fetch stay out until something else is chosen, or until their Done sign is pressed
 export const canPutAway = () =>
-  game.stage === 'finale' && !!gameOf(game.activity)?.away && !menu.open && !menu.u && !game.paused && !game.trial;
+  game.stage === 'finale' && !!gameOf(game.activity)?.stays && !menu.open && !menu.u && !game.paused && !game.trial;
 
 export function putAway() {
   if (!canPutAway()) return;
@@ -159,7 +159,8 @@ function resetMenu() {
   game.activityTime = 0;
   stamps.clear();
   menu.inked.clear();
-  Object.assign(menu, { open: false, u: 0, size: 0, left: 0, asked: false, later: 0, over: null, rise: 0 });
+  Object.assign(menu, { open: false, u: 0, size: 0, left: 0, here: 1, asked: false, later: 0, over: null, rise: 0 });
+  Object.assign(menu, { knows: false, visit: 0, tell: null, news: null, hush: 0, talk: 0 });
   menuTree.visible = false;
   menuTree.rotation.y = 0;
   branchSizes.dress = branchSizes.fetch = 0;

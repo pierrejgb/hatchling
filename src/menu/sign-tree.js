@@ -145,18 +145,29 @@ export const makeHangingSign = (k, ...a) =>
 export const signs = GAMES.map(x =>
   x.at ? makeSign(menuTree, ...placeOnBranch(...x.at), SIGN_SIZE, x, x.color) : makeHangingSign(0, x, x.color),
 );
-// "Keep playing" hangs where "New egg" was, so pressing twice by accident never says goodbye to an owl.
-export const sureSign = makeSign(menuTree, ...placeOnBranch(-1, 2), SIGN_SIZE, gameOf('egg'), 0xf1e2d0);
-export const keepSign = makeHangingSign(0, null, 0xa5dfbf, 'Keep playing');
-// The menu sign says Close while the menu is open; it stays dark enough for its white letters, also when it lights up.
-export const menuSign = makeHangingSign(1, null, 0xb8321c, 'Menu', [0xff5a2a, 0.3]);
+// The question about a new egg. "Keep Biscuit" hangs where "New egg" was, so pressing twice by accident never says
+// goodbye to an owl.
+export const sureSign = makeSign(menuTree, ...placeOnBranch(-1, 2), SIGN_SIZE, gameOf('egg'), 0xf2a18c);
+export const keepSign = makeHangingSign(0, null, 0xa5dfbf, 'Keep');
+// It always says Menu, and has a light edge while the menu is open. It stays dark enough for its white letters, also when
+// it lights up.
+export const menuSign = makeHangingSign(1, null, 0x1c5f5a, 'Menu', [0x4fd0b0, 0.2]);
+menuSign.edge = mesh(
+  slab(HANGING_SIZE[0] + 0.007, HANGING_SIZE[1] + 0.007, 0.0072, 0.0135, 0.0015),
+  mat(0xfff0cf),
+  menuSign.g,
+  [0, 0, -0.0052],
+);
+menuSign.edge.visible = false;
 
 // This one hangs in its place while the egg is waiting.
 export const skipSign = makeHangingSign(1, null, 0xa5dfbf, 'Played before?');
 menuSign.slop = 0.014;
 menuSign.deep = 0.07;
-// a beam that only sweeps over it doesn't count, so nobody skips the beginning by accident
-skipSign.steady = 0.4;
+// a beam that only sweeps over these doesn't count, so nobody skips the beginning or loses an owl by accident
+skipSign.steady = sureSign.steady = 0.4;
+// and a finger that is there already has to come again
+sureSign.fresh = keepSign.fresh = true;
 
 signs.forEach(b => {
   b.rivals = signs;

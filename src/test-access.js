@@ -10,7 +10,6 @@ import { decode, encode, FAVORITES, newOwl, owlsMet, thisOwl } from './owl/links
 import { mouthAt, owl } from './owl/state.js';
 import { hoppers } from './world/grasshoppers.js';
 import { ring } from './world/sparks.js';
-import { leaveSign } from './world/buttons.js';
 import { earnHat, hats, putOn, takeOff } from './world/hats.js';
 import { branchSizes, gameBranches } from './world/branches.js';
 import { TAIL, toy } from './world/toy-mouse.js';
@@ -45,7 +44,6 @@ import { resumeGame } from './headset/leaving.js';
 import { pace, screenRate, setPace } from './headset/pace.js';
 import { beginGame, playGame, reset, setStage, stopGame } from './games/play.js';
 import { landing } from './games/first-landing.js';
-import { beginMove, moves } from './games/owl-moves.js';
 import { landingSpot } from './games/fetch.js';
 import { things } from './games/picking-up.js';
 import { seek } from './games/hide-and-seek.js';
@@ -53,6 +51,7 @@ import { copycat } from './games/copycat.js';
 import { hunt, startHunt } from './games/night-hunt.js';
 import { cozy, emptyNest, placeMaterial } from './games/cozy-nest.js';
 import { visitor } from './games/visitor.js';
+import { beginMove, moves } from './games/owl-moves.js';
 import { PAGE_WORDS, pageWords } from './page/words.js';
 
 // The simulator tests look at the game through window.__owl. Nothing in the game itself uses it.
@@ -144,7 +143,7 @@ export function openToTests(stepGame) {
     startHunt,
     PREY,
     SPOTS,
-    leave: leaveSign,
+    leave: doneButton,
     mark: grassMark,
     flies: fireflies,
     dusk: roomDusk,

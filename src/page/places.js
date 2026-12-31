@@ -6,7 +6,6 @@ import { clamp, vec } from '../helpers.js';
 import { camera, root } from '../scene.js';
 import { owl } from '../owl/state.js';
 import { hoppers } from '../world/grasshoppers.js';
-import { leaveSign } from '../world/buttons.js';
 import { hats } from '../world/hats.js';
 import { offerOf } from '../world/nest-offers.js';
 import { BELL_AT, menu } from '../menu/state.js';
@@ -89,7 +88,7 @@ function placeOfButton(key) {
       keep: keepSign,
       sure: sureSign,
       skip: skipSign,
-      leave: leaveSign,
+      leave: doneButton,
       done: doneButton,
       'nest-back': backSign,
       'nest-none': noneSign,

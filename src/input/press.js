@@ -83,6 +83,7 @@ export function buttonPushed(b, dt, hs, mine = false) {
       }
     }
   }
+  if (b.fresh && b.wait) b.ahead.clear();
   slide(push ? -Math.min(push, b.dip) : b.hot ? 0.004 : 0);
   b.lit += ((b.hot ? 0.45 : 0) - b.lit) * (1 - Math.exp(-12 * dt));
   b.glow(b.lit);
