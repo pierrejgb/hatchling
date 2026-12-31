@@ -96,7 +96,8 @@ export function noteCall(h) {
 
 // The free hand closest to the owl. raised = ignore hands resting in a lap or at someone's side.
 // Bare hands have to be open with the palm up. After `patience` seconds without one, any hand that is held up will do,
-// so nobody gets stuck.
+// so nobody gets stuck. On a screen it is a press that is held, but not one that has already done something, such as
+// ringing the bell.
 export const PATIENCE = 8;
 
 export function nearestHand(hs, raised = false, patience = PATIENCE, waited = 0) {
@@ -106,7 +107,7 @@ export function nearestHand(hs, raised = false, patience = PATIENCE, waited = 0)
       h =>
         (has(h) ? stillOffered(h) : mayCallOwl(h)) &&
         h.pos.distanceTo(headPos) > 0.22 &&
-        (!h.flat || h.pinch) &&
+        (!h.flat || (h.pinch && !h.done)) &&
         (!raised || h.flat || h.seat.y > headPos.y - (h.cup ? 0.62 : 0.58)),
     )
     .sort((a, b) => a.pos.distanceTo(owl.pos) - b.pos.distanceTo(owl.pos));

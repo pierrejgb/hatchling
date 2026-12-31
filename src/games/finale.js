@@ -116,13 +116,11 @@ function showNews(now, dt) {
   }
 }
 
-// point out a new hat, or the first thing to try
+// point out a hat that was just earned, or the toy mouse before the first toss
 function showWhatToTry() {
   const fresh = hats.find(x => x.isNew && hatIsOut(x));
   if (game.activity === 'dress' && fresh) {
     guide(fresh.g.position.clone().add(vec(0, 0.02, 0)), 1);
-  } else if (game.activity === 'dress' && !game.tried) {
-    guide(hats[0].g.position.clone().add(vec(0, 0.025, 0)), 0.9);
   } else if (game.activity === 'fetch' && !toy.fetched) {
     guide(toy.g.position, 0.9);
   }

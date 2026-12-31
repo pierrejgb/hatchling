@@ -31,7 +31,7 @@ const suggestedGame = () =>
 // one rule for the painted sign and the button: until the egg hatches
 export const canSkip = () => !game.grown && (game.stage === 'ready' || game.stage === 'warm');
 
-const NEWS_SECONDS = 2.2; // for a new stamp
+const NEWS_SECONDS = 1.6; // how long a new stamp is talked about after it came down on its sign
 
 export function openMenu() {
   putThingsBack();

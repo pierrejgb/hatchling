@@ -1,5 +1,6 @@
 // Pressing buttons and signs in the room, and ringing the bell.
 
+import * as THREE from 'three';
 import { game } from '../state.js';
 import { vec } from '../helpers.js';
 import { root } from '../scene.js';
@@ -13,7 +14,11 @@ import { isCarrying, nearThing, nearToy, offerInFront } from './reach.js';
 import { showPointer } from './pointers.js';
 import { mouseParked } from '../page/speech.js';
 
-export const nearBell = h => !h.flat && Math.min(h.pos.distanceTo(BELL_AT), h.tip.distanceTo(BELL_AT)) < 0.13;
+// a hand at the bell is there to ring it, not to call the owl to that place. On a screen: pointing at it
+export const nearBell = h =>
+  h.flat
+    ? new THREE.Ray(h.origin, h.dir).distanceToPoint(BELL_AT) < 0.06
+    : Math.min(h.pos.distanceTo(BELL_AT), h.tip.distanceTo(BELL_AT)) < 0.13;
 
 // true at the moment somebody rings it: like a sign, or by touching it in any way
 export function bellRung(dt, hs) {

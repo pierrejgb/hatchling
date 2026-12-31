@@ -14,6 +14,8 @@ import { wormWaits } from './menu.js';
 const worm = new THREE.Group();
 const wormHead = new THREE.Group();
 const WORM_RINGS = 9;
+const BEHIND = -0.0225; // so far behind the sign that even its glasses don't touch the board
+const PAST_EDGE = 0.0145; // so far out that it doesn't touch the wooden rim, and can bend forward
 const wormRings = new THREE.InstancedMesh(smallBall, mat(0xffffff), WORM_RINGS);
 export const wormBubble = sheet(0.096, 0.045, worm, [0, 0, 0], 512);
 // it lives behind the signs
@@ -81,21 +83,19 @@ export function animateWorm(picked, asks, dt) {
   if (!worm.visible) return;
   const r = menu.rise;
 
-  // full: head and body get smaller together, or the body would hide the head on the way in; duck: how far it has gone
-  // down behind the menu sign
+  // full: head and body get smaller together, or the body would hide the head on the way in
   const full = clamp(r * 2.5, 0.5, 1);
   const wave = t => Math.sin(game.clock * 2.2 + t * 2.4) * 0.0045 * t * r;
 
-  // out to the side and up, or up and forward, so its face ends in front of the twig
-  const curve = s
-    ? t =>
-        vec(
-          s * (-0.014 + 0.062 * r * Math.sin(t * 1.4)),
-          0.034 * r * (1 - Math.cos(t * 1.5)) + wave(t),
-          0.016 * t * t * r,
-        )
-    : t => vec(wave(t), -0.012 + (0.07 * r + 0.012) * t, 0.12 * t * t * r);
-  placeWorm(home, s, r);
+  // out to the side and up, or up and forward, so its face ends in front of the twig. duck: how far it has gone down
+  // behind the menu sign
+  const duck = 0.018 * (1 - clamp((r - 0.05) / 0.17, 0, 1));
+  const way = s ? wayOut(-0.014, -0.014 + 0.061 * r, 0.8) : wayOut(-0.012 - duck, 0.07 * r - duck, 3.9);
+  const curve = t => {
+    const [out, front] = way(t);
+    return s ? vec(s * out, 0.034 * r * (1 - Math.cos(t * 1.5)) + wave(t), front) : vec(wave(t), out, front);
+  };
+  worm.position.set((s * home.w) / 2, s ? 0 : home.h / 2, 0);
   drawWormBody(curve, s, full);
   const look = menu.over && menu.over !== home ? menu.over : null;
   wormHead.position.copy(curve(1)).add(vec(s * 0.004, 0.009, 0.002).multiplyScalar(full));
@@ -108,10 +108,18 @@ export function animateWorm(picked, asks, dt) {
   wormBubble.m.position.copy(wormHead.position).add(vec(s * 0.012, 0.016 + 0.0225 * menu.talk, 0.004));
 }
 
-// duck: how far it has gone down behind the menu sign
-function placeWorm(home, s, r) {
-  const duck = s ? 0 : 0.018 * (1 - clamp((r - 0.05) / 0.17, 0, 1));
-  worm.position.set((s * home.w) / 2, s ? 0 : home.h / 2 - duck, -0.012);
+// The way its body lies: straight along the back of the board until it is past the edge, and only then forward, or it
+// would come out through the wood. from, to: how far its tail and its head are past the edge; lean: how far it comes
+// forward for every step out. Returns how far out and how far in front a part of it is, from 0 (tail) to 1 (head)
+function wayOut(from, to, lean) {
+  const bend = Math.min(to, PAST_EDGE);
+  const rest = to - bend;
+  const slope = rest * Math.hypot(1, lean);
+  return t => {
+    const done = t * (bend - from + slope);
+    const k = slope ? clamp((done - (bend - from)) / slope, 0, 1) : 0;
+    return [Math.min(from + done, bend) + rest * k, BEHIND + rest * lean * k];
+  };
 }
 
 function drawWormBody(curve, s, full) {

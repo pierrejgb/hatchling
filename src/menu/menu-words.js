@@ -65,7 +65,7 @@ function stampNews(first) {
   if (!fresh.length) return null;
   const { size } = stamps;
   if (size === STAMPED.length) {
-    return { title: 'Every stamp!', text: first + ' earned a crown. Try it on in Dress up!', seconds: 3.5 };
+    return { title: 'Every stamp!', text: first + ' earned a crown. Try it on in Dress up!', seconds: 2.6 };
   }
   if (!menu.knows) return null;
   return {
@@ -89,18 +89,20 @@ const say = (title, text, step = null) => {
   menu.saying = false;
 };
 
-// In the order of what matters most. away: the player has turned away from the menu
+// In the order of what matters most. away: the player has turned away from the menu. News is there from the first
+// moment, before the stamp comes down on its sign, or the usual question would flash by first
 export function sayMenu({ away, hs, touch }) {
   const first = firstName();
   const { hello } = menu;
+  const news = menu.news ?? menu.tell;
   if (menu.page === 'sure') {
     say('Hatch another owl?', "You'll say goodbye to " + first + ' and start with a new egg.');
   } else if (away) {
     say('This way!', 'Follow the sparkles back to the nest to choose.');
   } else if (menu.over) {
     saySign(menu.over, first, focusKey() && { id: 'sign', hello });
-  } else if (menu.news) {
-    say(menu.news.title, menu.news.text, { id: 'menu', hello });
+  } else if (news) {
+    say(news.title, news.text, { id: 'menu', hello });
   } else if (!menu.knows || menu.rest > HELP_AFTER) {
     say(INVITATION, howToPress(hs, touch).pick, { id: 'menu', how: true, hello });
   } else {
