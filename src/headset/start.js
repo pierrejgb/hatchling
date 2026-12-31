@@ -1,7 +1,7 @@
 // Starting the headset view.
 
 import { game, page } from '../state.js';
-import { BACKGROUND, fitPicture, renderer, scene, sharpen } from '../scene.js';
+import { fitPicture, NO_ROOM, renderer, scene, sharpen } from '../scene.js';
 import { hands, MOUSE, releaseAllButtons } from '../input/hands.js';
 import { startAudio } from '../sound.js';
 import { placeNest } from './place-nest.js';
@@ -14,6 +14,19 @@ import { enterButton, startPage, testButton, troubleLine } from '../page/element
 import { setPagePlay } from '../page/settings.js';
 import { greet } from '../page/start-page.js';
 
+// Is this a phone or a tablet, which shows the room through its camera? Only for the picture on the start button, so a
+// wrong guess does no harm. Headsets with an Android browser say their name, or that they are made for XR
+async function isPhone() {
+  const { userAgent, userAgentData } = navigator;
+  if (!/Android/.test(userAgent) || /Quest|Oculus|Wolvic|Pico|\b[VX]R\b/.test(userAgent)) return false;
+  try {
+    const { formFactors } = await userAgentData.getHighEntropyValues(['formFactors']);
+    return !formFactors.includes('XR');
+  } catch {
+    return true; // this browser doesn't say
+  }
+}
+
 export async function findHeadset() {
   try {
     if (await navigator.xr?.isSessionSupported('immersive-ar')) {
@@ -25,6 +38,7 @@ export async function findHeadset() {
     /* no headset */
   }
   if (game.headsetMode) {
+    enterButton.classList.toggle('phone', game.headsetMode === 'immersive-ar' && (await isPhone()));
     enterButton.hidden = false;
     testButton.hidden = !readout;
     greet();
@@ -75,7 +89,7 @@ const enterHeadset = async test => {
     watchForReset();
     game.handheld = phone;
     game.easyHeadset = slow;
-    if (game.headsetMode === 'immersive-ar') scene.background = null;
+    scene.background = game.headsetMode === 'immersive-ar' ? null : NO_ROOM;
     const going = gameUnderway();
     setPagePlay(false);
     startPage.hidden = true;
@@ -127,7 +141,7 @@ function beginInHeadset(test, going) {
 function backToPage() {
   const kept = !game.trial && !['ready', 'warm', 'hatch'].includes(game.stage);
   if (game.trial) endTrial();
-  scene.background = BACKGROUND;
+  scene.background = null;
   startPage.hidden = false;
   disableStart(false);
   game.handheld = game.pointing = game.pinchEvents = pace.on = false;

@@ -2,7 +2,7 @@
 
 import { game, page } from './state.js';
 import { clamp, vec } from './helpers.js';
-import { onPage, renderer } from './scene.js';
+import { onPage, onStartPage, renderer } from './scene.js';
 import { firstName } from './owl/links.js';
 import { headAt } from './owl/state.js';
 import { menu } from './menu/state.js';
@@ -124,8 +124,8 @@ function watchReader(front, home, dt) {
 // dots: how many of them are done; step: { id, facts }, for captions that say it in another way on the page
 // (PAGE_WORDS)
 export function caption(title, text, dots = -1, of = 5, step = null) {
-  // the smoothness test, or the open menu, has the panel to itself
-  if ((game.trial && !game.trial.saying) || (menu.open && !menu.saying)) return;
+  // the start page has no captions, and the smoothness test or the open menu has the panel to itself
+  if (onStartPage() || (game.trial && !game.trial.saying) || (menu.open && !menu.saying)) return;
   let aloud;
   if (onPage() && page.play) {
     [title, text, aloud] = pageWords(title, text, step, {

@@ -2,22 +2,13 @@
 
 import * as THREE from 'three';
 import { smooth, vec } from '../helpers.js';
-import { bead, limb, mesh } from '../shapes.js';
-
-// dice of their own, so a nest always looks the same and nothing else in the game changes
-export const nestDice = seed => {
-  let n = seed;
-  return (a = 0, b = 1) => {
-    n = (n * 16807) % 2147483647;
-    return a + (n / 2147483647) * (b - a);
-  };
-};
+import { bead, limb, mesh, shapeFrom } from '../shapes.js';
 
 // a place on a circle onCircle the nest. a: 0 is the front, toward the player
 export const onCircle = (a, r, y = 0) => [Math.sin(a) * r, y, Math.cos(a) * r];
 
 // Rows of points become a thin sheet that can be seen from both sides
-function sheetOf(rows) {
+export function sheetOf(rows) {
   const n = rows[0].length;
   const points = [...rows, ...rows].flat(2);
   const back = rows.length * n;
@@ -29,15 +20,7 @@ function sheetOf(rows) {
       index.push(a, c, b, b, c, d, back + a, back + b, back + c, back + b, back + d, back + c);
     }
   }
-  return shapeOf(points, index);
-}
-
-function shapeOf(points, index) {
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
-  g.setIndex(index);
-  g.computeVertexNormals();
-  return g;
+  return shapeFrom({ position: points }, index);
 }
 
 const OVAL = t => Math.sin(Math.PI * t ** 0.85) ** 0.75;
@@ -143,43 +126,6 @@ const clampUnit = t => Math.min(1, Math.max(0, t));
 // How something lies in the nest, which rises toward its rim. way: where it points, slope: how steep it is there.
 // Returns its turn for put()
 export const lieDown = (a, way, slope) => [way, -slope * Math.cos(way - a), -slope * Math.sin(way - a)];
-
-// five points with deep notches between them, like a maple leaf. It starts at its stalk and points forward
-export function mapleBlade(size) {
-  const half = [
-    [0, 1],
-    [0.2, 0.62],
-    [0.42, 0.72],
-    [0.62, 0.5],
-    [1.02, 0.95],
-    [1.22, 0.52],
-    [1.6, 0.42],
-    [2.02, 0.66],
-    [2.5, 0.3],
-  ];
-  const edge = [
-    ...half,
-    ...half
-      .slice(1)
-      .reverse()
-      .map(([a, r]) => [-a, r]),
-  ];
-  const middle = 0.42 * size;
-  const ring = edge.map(([a, r], i) => [
-    Math.sin(a) * r * size * 0.62,
-    i % 2 ? 0 : -0.07 * size * r,
-    middle + Math.cos(a) * r * size * 0.58,
-  ]);
-  const n = ring.length + 1;
-  const points = [[0, 0.05 * size, middle], ...ring, [0, 0.05 * size, middle], ...ring].flat();
-  const index = [];
-  for (let i = 0; i < ring.length; i++) {
-    const a = 1 + i;
-    const b = 1 + ((i + 1) % ring.length);
-    index.push(0, a, b, n, n + b, n + a);
-  }
-  return shapeOf(points, index);
-}
 
 // A flat strip along a path. at(u): its middle, from u = 0 to 1; lean: how far its upper edge leans out
 export function strip(at, wide, thick, n, lean = 0) {

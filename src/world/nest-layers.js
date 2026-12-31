@@ -3,30 +3,17 @@
 
 import * as THREE from 'three';
 import { page } from '../state.js';
-import { clamp, smooth, vec } from '../helpers.js';
+import { clamp, fixedDice, smooth, vec } from '../helpers.js';
 import { root } from '../scene.js';
-import { bead, fuse, mat, mesh, tinyBead } from '../shapes.js';
+import { bead, fuse, mat, mesh } from '../shapes.js';
 import { butter, cloth, leafGreen, petal } from './hats.js';
 import { nest } from './nest-catalog.js';
-import {
-  blade,
-  bloom,
-  feather,
-  forkedTwig,
-  leaf,
-  lieDown,
-  mapleBlade,
-  nestDice,
-  onCircle,
-  put,
-  stalk,
-  strip,
-} from './nest-shapes.js';
+import { blade, bloom, feather, forkedTwig, leaf, lieDown, onCircle, put, stalk, strip } from './nest-shapes.js';
+import { MAPLE_RED, mapleLeaf, mossBloom, mossCushion } from './moss-and-maple.js';
 
 const TWIG_BROWN = [0x6b4a34, 0xa87c50, 0xcaa06c].map(c => mat(c));
 const VINE = [0x5f9a4a, 0x86b957].map(c => mat(c));
 const WILLOW = [0xfdf0cd, 0xf3deaa, 0xe6cb90].map(c => mat(c));
-const MOSS = [0x6f9a3c, 0x87b04b, 0x5a8436].map(c => mat(c));
 const LEAF_BED = mat(0xa8701f);
 const FEATHER_BED = mat(0xd9c6a5);
 // a leaf and its rib; a feather, its bars and its shaft
@@ -44,7 +31,6 @@ export const PLUMAGE = [
 const LILAC = mat(0xb49be0);
 const BERRY = [0x46509e, 0x5b68bd].map(c => mat(c));
 const DEEP_GREEN = mat(0x3f7a45);
-const AUTUMN = [0xc9472d, 0xe27a2c, 0xa8362b].map(c => mat(c));
 
 const ROUND = Math.PI * 2;
 export const RIM_TIP = vec(...onCircle(2, 0.102, 0.028)); // the loose end that the owl tucks in, on its side of the nest
@@ -66,7 +52,7 @@ const BUILDERS = {
 };
 
 function weaveTwigs(g) {
-  const dice = nestDice(41);
+  const dice = fixedDice(41);
   for (let i = 0; i < 15; i++) {
     const a = (i / 15) * ROUND + dice(-0.12, 0.12);
     const [x, y, z] = onCircle(a, dice(0.096, 0.109), dice(0.004, 0.024) - backDip(a));
@@ -95,7 +81,7 @@ function weaveVines(g) {
     });
     stalk(g, points, 0.0036, VINE[k], true, 96);
   });
-  const dice = nestDice(7);
+  const dice = fixedDice(7);
   const small = blade(0.017, 0.0135, { curl: 0.002, rows: 3 });
   for (let i = 0; i < 13; i++) {
     const a = (i / 13) * ROUND + dice(-0.15, 0.15);
@@ -141,25 +127,28 @@ function willowTip(g) {
   strip(path, 0.0135, 0.0018, 8).forEach(s => mesh(s, WILLOW[0], g));
 }
 
+// moss: a cushion that follows the hollow of the nest, with thin stems here and there
 function layMoss(g) {
-  const dice = nestDice(19);
-  mesh(bead, MOSS[2], g, [0, -0.017, 0], [0.056, 0.011, 0.056]);
+  const dice = fixedDice(19);
+  const ground = (x, z) => -0.008 + 0.024 * smooth(Math.hypot(x, z), 0.03, 0.09);
+  const lumps = [[0, 0, 0.03, 0.006]];
   [
-    [0.028, 7, -0.013],
-    [0.05, 10, -0.007],
-    [0.068, 15, 0.003],
-    [0.084, 19, 0.0095],
-  ].forEach(([r, n, y], ring) => {
+    [0.03, 7],
+    [0.052, 11],
+    [0.07, 15],
+    [0.086, 19],
+  ].forEach(([r, n], ring) => {
     for (let i = 0; i < n; i++) {
-      const s = dice(0.0105, 0.0155);
-      const a = ((i + ring / 2) / n) * ROUND + dice(-0.08, 0.08);
-      mesh(tinyBead, MOSS[Math.floor(dice(0, 3))], g, onCircle(a, r + dice(-0.004, 0.006), y + dice(-0.002, 0.004)), [
-        s,
-        s * dice(0.62, 0.9),
-        s,
-      ]);
+      const [x, , z] = onCircle(((i + ring / 2) / n) * ROUND + dice(-0.1, 0.1), r + dice(-0.005, 0.005));
+      lumps.push([x, z, dice(0.012, 0.0185), dice(0.0065, 0.013)]);
     }
   });
+  const reach = a => 0.0955 + 0.003 * Math.sin(a * 9) + 0.002 * Math.sin(a * 17 + 1);
+  mossCushion(g, lumps, ground, reach, 72, 18);
+  for (let i = 0; i < 26; i++) {
+    const [x, , z] = onCircle(dice(0, ROUND), dice(0.055, 0.088));
+    mossBloom(g, [x, ground(x, z) + 0.006, z], dice(0.012, 0.02), dice(0, ROUND));
+  }
 }
 
 // Leaves and feathers lie as they fell: each points its own way, and together they follow the hollow of the nest.
@@ -176,7 +165,7 @@ function scatter(dice, rings, ways, lay) {
 }
 
 function layLeaves(g) {
-  const dice = nestDice(23);
+  const dice = fixedDice(23);
   mesh(bead, LEAF_BED, g, [0, -0.024, 0], [0.07, 0.013, 0.07]);
   const rings = [
     [0.012, 4, -0.007, 0.05],
@@ -197,7 +186,7 @@ function looseLeaf(g) {
 }
 
 function layFeathers(g) {
-  const dice = nestDice(31);
+  const dice = fixedDice(31);
   mesh(bead, FEATHER_BED, g, [0, -0.024, 0], [0.07, 0.013, 0.07]);
   const rings = [
     [0.01, 3, -0.007, 0.05],
@@ -295,32 +284,18 @@ function berrySprig(g) {
   put(g, blade(0.022, 0.012, { curl: 0.004, rows: 4 }), DEEP_GREEN, [0.01, 0.006, 0], [0.2, -0.4, 0]);
 }
 
-const mapleLeaf = mapleBlade(0.041);
-
 function setMaple(g) {
   [
-    [-0.98, 0.1, 0.022, 0.9],
-    [-0.72, 0.106, 0.031, 1.05],
-    [-0.5, 0.099, 0.024, 0.95],
-    [-0.08, 0.102, 0.024, 1],
-    [0.18, 0.1, 0.026, 0.9],
-  ].forEach(([a, r, y, s], i) =>
-    put(g, mapleLeaf, AUTUMN[i % 3], onCircle(a, r, y), [a + (i % 2 ? 0.25 : -0.2), 0.3, 0], s),
-  );
+    [-1.06, 0.109, 0.03, [-1.5, 0.62, 0.15], 0.04, 1],
+    [-0.76, 0.113, 0.034, [-0.35, 0.78, -0.12], 0.045, 0],
+    [-0.5, 0.108, 0.025, [-0.95, 0.5, 0.2], 0.038, 2],
+    [-0.03, 0.111, 0.03, [0.42, 0.66, 0.1], 0.043, 1],
+    [0.24, 0.108, 0.03, [0.05, 0.85, -0.2], 0.038, 2],
+  ].forEach(([a, r, y, turn, size, c]) => mapleLeaf(g, size, MAPLE_RED[c], onCircle(a, r, y), turn, 0.4));
 }
 
 function turnedLeaf(g) {
-  stalk(
-    g,
-    [
-      [0, -0.004, -0.004],
-      [0, 0.003, 0],
-      [0, 0.007, 0.004],
-    ],
-    0.0013,
-    AUTUMN[2],
-  );
-  put(g, mapleLeaf, AUTUMN[1], [0, 0.006, 0.002], [-0.3, 0.1, 0], 1.15);
+  mapleLeaf(g, 0.049, MAPLE_RED[0], [0, 0.01, 0.012], [-0.25, 0.72, 0.05], 0.35);
 }
 
 /* The layers in the nest */

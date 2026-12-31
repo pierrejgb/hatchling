@@ -3,10 +3,11 @@
 import * as THREE from 'three';
 import { game } from '../state.js';
 import { clamp, vec } from '../helpers.js';
-import { fuse, mat, mesh, sheet, smallBall } from '../shapes.js';
+import { camera, onPage } from '../scene.js';
+import { FONT, fuse, mat, mesh, sheet, smallBall } from '../shapes.js';
 import { scratch } from '../world/sparks.js';
 import { menu } from './state.js';
-import { SOLO } from './games.js';
+import { INK, SOLO } from './games.js';
 import { menuSign, signs } from './sign-tree.js';
 import { wormWaits } from './menu.js';
 
@@ -17,7 +18,10 @@ const WORM_RINGS = 9;
 const BEHIND = -0.0225; // so far behind the sign that even its glasses don't touch the board
 const PAST_EDGE = 0.0145; // so far out that it doesn't touch the wooden rim, and can bend forward
 const wormRings = new THREE.InstancedMesh(smallBall, mat(0xffffff), WORM_RINGS);
-export const wormBubble = sheet(0.096, 0.045, worm, [0, 0, 0], 512);
+const BUBBLE_WIDE = 0.096;
+const wormBubble = sheet(BUBBLE_WIDE, 0.045, worm, [0, 0, 0], 512);
+const PIXEL = BUBBLE_WIDE / 512; // of the bubble's picture, in meters
+
 // it lives behind the signs
 menuSign.g.add(worm);
 worm.add(wormRings, wormHead);
@@ -105,7 +109,71 @@ export function animateWorm(picked, asks, dt) {
   menu.talk += (talk - menu.talk) * (1 - Math.exp(-(talk ? 6 : 10) * dt));
   wormBubble.m.visible = menu.talk > 0.03;
   wormBubble.m.scale.setScalar(Math.max(0.001, menu.talk));
-  wormBubble.m.position.copy(wormHead.position).add(vec(s * 0.012, 0.016 + 0.0225 * menu.talk, 0.004));
+  if (wormBubble.m.visible) placeBubble(s);
+}
+
+// says: its words. side: of the owl, -1 or 1. inward: how far it had to move toward the owl, in pixels of its picture
+const bubble = { says: '', side: 1, inward: 0 };
+
+export function wormSays(says, side) {
+  Object.assign(bubble, { says, side });
+  drawBubble();
+}
+
+// Above the worm's head and a little farther out. In a narrow window or on a phone there is no room for that, so there
+// it moves toward the owl until all of it is in the picture, in front of the sign above, and its tail leans over to the
+// worm.
+function placeBubble(s) {
+  const at = wormBubble.m.position.copy(wormHead.position).add(vec(s * 0.012, 0.016 + 0.0225 * menu.talk, 0.004));
+  if (onPage() && pastEdge(at)) at.z += 0.03;
+  const inward = onPage() ? Math.ceil(pastEdge(at) / PIXEL / 8) * 8 : 0;
+  at.x -= s * inward * PIXEL;
+  if (inward === bubble.inward) return;
+  bubble.inward = inward;
+  drawBubble();
+}
+
+// how far a bubble with its middle here would reach past the side of the picture, in meters
+function pastEdge(middle) {
+  const p = worm.localToWorld(middle.clone()).applyMatrix4(camera.matrixWorldInverse);
+  const edge = -p.z * Math.tan((camera.fov * Math.PI) / 360) * camera.aspect;
+  return Math.max(0, Math.abs(p.x) + BUBBLE_WIDE / 2 + 0.006 - edge);
+}
+
+// its tail points down at the worm
+function drawBubble() {
+  wormBubble.draw((x, w, h) => {
+    const b = h - 44;
+    const tip = clamp(w / 2 - bubble.side * (64 - bubble.inward), 34, w - 34);
+    const tail = clamp(tip, 94, w - 94);
+    x.fillStyle = '#ffffff';
+    x.strokeStyle = INK;
+    x.lineWidth = 8;
+    x.lineJoin = 'round';
+    x.beginPath();
+    x.roundRect(8, 8, w - 16, b - 8, 60);
+    x.fill();
+    x.stroke();
+    x.beginPath();
+    x.moveTo(tail - 26, b - 6);
+    x.lineTo(tip, h - 6);
+    x.lineTo(tail + 26, b - 6);
+    x.fill();
+    x.beginPath();
+    x.moveTo(tail - 26, b);
+    x.lineTo(tip, h - 6);
+    x.lineTo(tail + 26, b);
+    x.stroke();
+    x.fillStyle = INK;
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    x.font = `700 56px ${FONT}`;
+
+    // everything is small where there is little room, so there the words fill the bubble
+    const size = bubble.inward ? Math.min(84, (56 * (w - 72)) / x.measureText(bubble.says).width) : 56;
+    x.font = `700 ${size}px ${FONT}`;
+    x.fillText(bubble.says, w / 2, b / 2 + 7, w - 60);
+  });
 }
 
 // The way its body lies: straight along the back of the board until it is past the edge, and only then forward, or it

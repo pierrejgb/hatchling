@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { HINT_SECONDS } from '../settings.js';
 import { game } from '../state.js';
 import { clamp, smooth, vec } from '../helpers.js';
+import { darkenClearing } from '../world/backdrop.js';
 import { camera, renderer, scene, skyLight, sunLight } from '../scene.js';
 import { beakGrip, head, owlModel } from '../owl/model.js';
 import { mouthAt, owl } from '../owl/state.js';
@@ -82,6 +83,7 @@ function lightRoom(k) {
   roomDusk.visible = k > 0;
   roomDusk.position.copy(headWorld);
   roomDusk.material.opacity = 0.42 * k;
+  darkenClearing(k);
   skyLight.intensity = 2.3 - 0.6 * k;
   sunLight.intensity = 2.2 - 0.4 * k;
   skyLight.color.lerpColors(DAYLIGHT[0], MOONLIGHT[0], k);

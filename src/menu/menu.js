@@ -3,16 +3,15 @@
 import { game } from '../state.js';
 import { vec } from '../helpers.js';
 import { onPage, renderer, root } from '../scene.js';
-import { FONT } from '../shapes.js';
 import { firstName } from '../owl/links.js';
 import { burst, GOLD } from '../world/sparks.js';
 import { earnHat, hats } from '../world/hats.js';
 import { bellCall, menu, stamps } from './state.js';
 import { gaze, hands, headPos, turnedFrom } from '../input/hands.js';
 import { sfx } from '../sound.js';
-import { ADVISED, gameOf, GAMES, INK, STAMPED } from './games.js';
+import { ADVISED, gameOf, GAMES, STAMPED } from './games.js';
 import { keepSign, menuSign, menuTree, signs, sureSign } from './sign-tree.js';
-import { wormBubble } from './worm.js';
+import { wormSays } from './worm.js';
 import { drawSigns } from './draw.js';
 import { showPointer } from '../input/pointers.js';
 import { buttonPushed } from '../input/press.js';
@@ -50,41 +49,14 @@ export function openMenu() {
   // it faces the front, unless the player stands somewhere else
   menu.side = renderer.xr.isPresenting && Math.hypot(headPos.x, headPos.z) > 0.2 && Math.abs(side) > 0.6 ? side : 0;
   turnMenuTo('main');
-  const s = (menu.pick ?? GAMES[0]).at[0];
-
-  // its tail points down at the worm
-  wormBubble.draw((x, w, h) => {
-    const say = !menu.pick
+  wormSays(
+    !menu.pick
       ? 'Pick any you like!'
       : menu.pick.id === 'dress' && hats.some(y => y.isNew)
         ? 'Try your new hat!'
-        : 'Try ' + menu.pick.title + '!';
-    const b = h - 44;
-    const tip = w / 2 - s * 64;
-    x.fillStyle = '#ffffff';
-    x.strokeStyle = INK;
-    x.lineWidth = 8;
-    x.lineJoin = 'round';
-    x.beginPath();
-    x.roundRect(8, 8, w - 16, b - 8, 60);
-    x.fill();
-    x.stroke();
-    x.beginPath();
-    x.moveTo(tip - 26, b - 6);
-    x.lineTo(tip, h - 6);
-    x.lineTo(tip + 26, b - 6);
-    x.fill();
-    x.beginPath();
-    x.moveTo(tip - 26, b);
-    x.lineTo(tip, h - 6);
-    x.lineTo(tip + 26, b);
-    x.stroke();
-    x.fillStyle = INK;
-    x.textAlign = 'center';
-    x.textBaseline = 'middle';
-    x.font = `700 56px ${FONT}`;
-    x.fillText(say, w / 2, b / 2 + 7, w - 60);
-  });
+        : 'Try ' + menu.pick.title + '!',
+    (menu.pick ?? GAMES[0]).at[0],
+  );
 }
 
 function turnMenuTo(page) {

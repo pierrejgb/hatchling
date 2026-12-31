@@ -12,21 +12,31 @@ export const ICONS = {
     x.fillStyle = '#e8604c';
     x.fillRect(-22, 2, 44, 10);
   },
+  // a mouse from the side, with its nose to the right
   fetch: x => {
+    x.scale(0.94, 0.94);
+    x.beginPath();
+    x.moveTo(-25, 23);
+    x.bezierCurveTo(-35, 6, -24, -13, -5, -13);
+    x.bezierCurveTo(5, -13, 11, -9, 18, -6);
+    x.bezierCurveTo(28, -2, 36, 7, 42, 14);
+    x.bezierCurveTo(44, 18, 40, 23, 34, 23);
+    x.fill();
     [
-      [-18, -13, 12, 12],
-      [4, -15, 12, 12],
-      [-2, 8, 32, 20],
+      [16, -12, 9.5, 9.5],
+      [-11, 24, 9, 3.4],
+      [19, 24, 7, 3.2],
     ].forEach(([a, b, c, d]) => {
       x.beginPath();
       x.ellipse(a, b, c, d, 0, 0, 7);
       x.fill();
     });
-    x.lineWidth = 5;
+    x.lineWidth = 4.4;
     x.lineCap = 'round';
     x.beginPath();
-    x.moveTo(27, 10);
-    x.quadraticCurveTo(46, -6, 36, -24);
+    x.moveTo(-24, 19);
+    x.bezierCurveTo(-46, 22, -47, -5, -34, -9);
+    x.bezierCurveTo(-26, -12, -27, -22, -36, -23);
     x.stroke();
   },
   hunt: x => {

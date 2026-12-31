@@ -4,7 +4,6 @@ import { game, page } from '../state.js';
 import { fitPicture, onPage } from '../scene.js';
 import { menu } from '../menu/state.js';
 import { masterVolume, startAudio } from '../sound.js';
-import { panel } from '../panel.js';
 import { pilotOff } from '../input/pilot.js';
 import { dropPress } from '../input/mouse.js';
 import { forgetCaption } from '../caption.js';
@@ -15,18 +14,18 @@ import { buttonsReached, drawButtons, layOutButtons, showButtons } from './butto
 
 export function setPagePlay(on) {
   page.play = on;
-  document.body.style.backgroundColor = '';
+  document.documentElement.style.backgroundColor = '';
   speech.dim = 0;
   page.halted = false;
   showSettings();
   pilotOff();
   dropPress();
   document.documentElement.classList.toggle('play', on);
+  document.documentElement.classList.toggle('start', !on);
   byId('play').hidden = !on;
   byId('here').hidden = on || !game.headsetMode;
   noteLine.hidden = false;
   forgetCaption();
-  panel.visible = !on;
   if (on) {
     byId('live').textContent = '';
     byId('stage').setAttribute('role', 'img');

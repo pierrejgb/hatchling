@@ -16,6 +16,8 @@ menuTree.visible = false;
 export const SIGN_SIZE = [0.168, 0.062];
 const HANGING_SIZE = [0.116, 0.046]; // signs on the branches, and the two that hang from twigs
 
+const edgeMat = mat(0xfff0cf);
+
 // a painted board that can be pressed. shine, bright: how it lights up when it is pointed at
 export function makeSign(parent, p, turn, [w, h], game, color, title = game.title, [shine, bright] = [0xffa63d, 1]) {
   const g = new THREE.Group();
@@ -39,6 +41,17 @@ export function makeSign(parent, p, turn, [w, h], game, color, title = game.titl
     }),
     { game, title, label: sheet(w, h, cap, [0, 0, 0.0084], 640) },
   );
+}
+
+// A light edge that comes out from behind a sign. The Menu sign has it while the menu is open, and the sign of a game while
+// that is being played. The dark rim around it keeps it clear in front of something light.
+function lightEdge(sign, [w, h]) {
+  const edge = new THREE.Group();
+  mesh(slab(w + 0.013, h + 0.013, 0.0066, 0.0165, 0.0015), wood, edge, [0, 0, -0.0056]);
+  mesh(slab(w + 0.0085, h + 0.0085, 0.0072, 0.0145, 0.0015), edgeMat, edge, [0, 0, -0.0052]);
+  edge.visible = false;
+  sign.g.add(edge);
+  sign.edge = edge;
 }
 
 // where a sign goes, and how it is turned. Three rows from the top down, and a fourth one above them
@@ -152,13 +165,8 @@ export const keepSign = makeHangingSign(0, null, 0xa5dfbf, 'Keep');
 // It always says Menu, and has a light edge while the menu is open. It stays dark enough for its white letters, also when
 // it lights up.
 export const menuSign = makeHangingSign(1, null, 0x1c5f5a, 'Menu', [0x4fd0b0, 0.2]);
-menuSign.edge = mesh(
-  slab(HANGING_SIZE[0] + 0.007, HANGING_SIZE[1] + 0.007, 0.0072, 0.0135, 0.0015),
-  mat(0xfff0cf),
-  menuSign.g,
-  [0, 0, -0.0052],
-);
-menuSign.edge.visible = false;
+lightEdge(menuSign, HANGING_SIZE);
+signs.filter(b => b.game.at).forEach(b => lightEdge(b, SIGN_SIZE));
 
 // This one hangs in its place while the egg is waiting.
 export const skipSign = makeHangingSign(1, null, 0xa5dfbf, 'Played before?');

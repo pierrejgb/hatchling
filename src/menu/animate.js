@@ -2,6 +2,7 @@
 
 import { game } from '../state.js';
 import { clamp, smooth } from '../helpers.js';
+import { onStartPage } from '../scene.js';
 import { growBranch } from '../world/branches.js';
 import { BELL_AT, menu, SIGN_AT } from './state.js';
 import { branches, keepSign, menuSign, menuTree, signs, skipSign, sureSign, twigs } from './sign-tree.js';
@@ -23,7 +24,7 @@ export function animateMenu(dt) {
   const egging = canSkip();
   const nestNow = nestSignsOut();
   growTwigs(
-    hides,
+    hides || onStartPage(),
     egging,
     nestNow.some(b => HANGING.includes(b)),
     dt,
@@ -113,5 +114,6 @@ function popUpSigns(asks, dt) {
     b.out = clamp(b.out + (on ? 6 : -9) * dt, 0, 1);
     b.g.visible = b.out > 0.02;
     b.g.scale.setScalar(Math.max(0.001, b.out * (1 + 0.12 * Math.sin(Math.PI * b.out))));
+    if (b.edge) b.edge.visible = b.game.id === game.activity;
   });
 }

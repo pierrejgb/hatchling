@@ -2,15 +2,16 @@
 
 import * as THREE from 'three';
 import { game, page } from '../state.js';
-import { clamp, smooth, vec } from '../helpers.js';
+import { clamp, fixedDice, smooth, vec } from '../helpers.js';
 import { root } from '../scene.js';
-import { ball, bead, fuse, limb, mat, mesh, tinyBead } from '../shapes.js';
+import { ball, bead, fuse, limb, mat, mesh } from '../shapes.js';
 import { beakGrip, owlModel } from '../owl/model.js';
 import { mouthAt } from '../owl/state.js';
 import { butter, cloth, leafGreen, petal } from './hats.js';
 import { addLeaves, growBranch, wood } from './branches.js';
 import { nest, NEST_LAYERS } from './nest-catalog.js';
-import { blade, bloom, feather, forkedTwig, leaf, mapleBlade, nestDice, put, stalk, strip } from './nest-shapes.js';
+import { blade, bloom, feather, forkedTwig, leaf, onCircle, put, stalk, strip } from './nest-shapes.js';
+import { MAPLE_RED, mapleLeaf, mossBloom, mossCushion } from './moss-and-maple.js';
 import { GOLDEN, PLUMAGE, RIM_TIP } from './nest-layers.js';
 
 // Left, front and right, in the order of the list and of the buttons on the page. They stay clear of the rim, the owl's
@@ -85,14 +86,10 @@ const dye = Object.fromEntries(
     lime: 0x86b957,
     willow: 0xf0dfb4,
     straw: 0xdcc084,
-    moss: 0x6f9a3c,
-    mossy: 0x87b04b,
     lilac: 0xb49be0,
     berry: 0x46509e,
     berries: 0x5b68bd,
     green: 0x3f7a45,
-    red: 0xc9472d,
-    orange: 0xe27a2c,
   }).map(([k, c]) => [k, mat(c)]),
 );
 const circle = (r, y, wave = 0) =>
@@ -104,7 +101,7 @@ const circle = (r, y, wave = 0) =>
 // each one rests on its slice of wood, with 0 at its foot
 const BUNDLES = {
   twigs(g) {
-    const dice = nestDice(3);
+    const dice = fixedDice(3);
     for (let i = 0; i < 7; i++) {
       const y = 0.007 + (i % 3) * 0.0062;
       const z = ((i % 4) - 1.5) * 0.0075;
@@ -156,25 +153,24 @@ const BUNDLES = {
     );
   },
   moss(g) {
-    const dice = nestDice(5);
-    [
-      [0, 0.012, 0, 0.022],
-      [-0.019, 0.009, 0.006, 0.015],
-      [0.019, 0.01, 0.004, 0.016],
-      [0.004, 0.009, 0.019, 0.015],
-      [-0.006, 0.009, -0.018, 0.015],
-      [-0.008, 0.024, 0.004, 0.014],
-      [0.011, 0.022, -0.003, 0.012],
-    ].forEach(([x, y, z, s], i) => mesh(bead, i % 2 ? dye.mossy : dye.moss, g, [x, y, z], [s, s * dice(0.72, 0.9), s]));
+    const dice = fixedDice(5);
+    const ground = (x, z) => 0.0145 * Math.max(0, 1 - ((x * x + z * z) / 0.033 ** 2) ** 1.6) + 0.0008;
+    const lumps = [
+      [0, 0, 0.022, 0.012],
+      [-0.017, 0.006, 0.015, 0.011],
+      [0.018, 0.004, 0.016, 0.012],
+      [0.003, 0.018, 0.015, 0.01],
+      [-0.006, -0.018, 0.015, 0.011],
+      [-0.02, -0.012, 0.011, 0.008],
+      [0.019, -0.014, 0.012, 0.009],
+      [-0.014, 0.019, 0.01, 0.007],
+      [0.018, 0.018, 0.01, 0.008],
+    ];
+    const reach = a => 0.032 + 0.002 * Math.sin(a * 5) + 0.001 * Math.sin(a * 11);
+    mossCushion(g, lumps, ground, reach, 40, 12);
     for (let i = 0; i < 9; i++) {
-      const a = i * 0.7;
-      mesh(
-        tinyBead,
-        dye.mossy,
-        g,
-        [Math.sin(a) * 0.026, 0.008 + dice(0, 0.006), Math.cos(a) * 0.026],
-        [0.008, 0.007, 0.008],
-      );
+      const [x, , z] = onCircle(dice(0, 6.28), dice(0.004, 0.02));
+      mossBloom(g, [x, ground(x, z) + 0.009, z], dice(0.011, 0.017), dice(0, 6.28));
     }
   },
   // a small heap, and one that leans on it with its face to the player
@@ -254,23 +250,9 @@ const BUNDLES = {
     [-2.2, -0.9, 2.4].forEach((a, i) => put(g, leaf, dye.green, [-0.012 + i * 0.016, 0.016, -0.002], [a, -0.35, 0]));
   },
   maple(g) {
-    const leaf = mapleBlade(0.052);
-    [
-      [-0.95, dye.orange, 0.9],
-      [0.95, dye.orange, 0.95],
-      [0, dye.red, 1.05],
-    ].forEach(([a, m, s], i) => {
-      stalk(
-        g,
-        [
-          [0, 0.002, 0.016],
-          [Math.sin(a) * 0.006, 0.008, i * 0.004],
-        ],
-        0.0016,
-        dye.bark,
-      );
-      put(g, leaf, m, [Math.sin(a) * 0.006, 0.008, i * 0.004], [Math.PI - a, -0.85, 0], s);
-    });
+    mapleLeaf(g, 0.046, MAPLE_RED[1], [-0.02, 0.024, -0.006], [Math.PI - 0.5, -1, 0.1], 0.42);
+    mapleLeaf(g, 0.045, MAPLE_RED[2], [0.021, 0.023, -0.004], [Math.PI + 0.55, -1, -0.1], 0.42);
+    mapleLeaf(g, 0.054, MAPLE_RED[0], [0, 0.026, 0.008], [Math.PI, -1.05, 0], 0.42);
   },
 };
 

@@ -23,6 +23,7 @@
 import './src/settings.js';
 import { game, page } from './src/state.js';
 import './src/helpers.js';
+import './src/world/backdrop.js';
 import { camera, fitPicture, onPage, renderer, scene } from './src/scene.js';
 import './src/shapes.js';
 
@@ -30,6 +31,7 @@ import './src/shapes.js';
 import './src/world/textures.js';
 import './src/world/nest.js';
 import './src/world/egg.js';
+import './src/world/egg-cracks.js';
 import './src/owl/paint.js';
 import './src/owl/model.js';
 import './src/owl/links.js';
@@ -45,6 +47,7 @@ import './src/world/toy-mouse.js';
 // What the owl's nest can be made of, and its visitor
 import './src/world/nest-catalog.js';
 import './src/world/nest-shapes.js';
+import './src/world/moss-and-maple.js';
 import './src/world/nest-layers.js';
 import './src/world/nest-offers.js';
 import './src/world/ladybug.js';
@@ -127,7 +130,7 @@ import { animateVisitor } from './src/games/visitor.js';
 import { animateMoves } from './src/games/owl-moves.js';
 
 // Playing on the page
-import { byId, startPage } from './src/page/elements.js';
+import { byId } from './src/page/elements.js';
 import './src/page/words.js';
 import './src/page/speech.js';
 import './src/page/jobs.js';
@@ -221,15 +224,11 @@ showSettings();
 followContrast();
 
 if (typeof ResizeObserver !== 'undefined') {
+  // a new size empties the picture, so it is drawn again at once
   new ResizeObserver(() => {
-    if (page.play) fitPicture();
+    fitPicture();
+    if (onPage()) renderer.render(scene, camera);
   }).observe(byId('stage'));
-
-  // no room for all of the start page: then a finger or the mouse wheel scrolls it, and otherwise the picture behind it
-  // gets the clicks
-  new ResizeObserver(() =>
-    startPage.classList.toggle('tight', !page.play && startPage.scrollHeight > startPage.clientHeight + 1),
-  ).observe(startPage);
 }
 
 findHeadset();

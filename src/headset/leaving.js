@@ -65,9 +65,8 @@ export function resumeGame() {
 // Somebody who played on the page and then starts the headset view brings their game along, in the same way: the nest
 // finds its place in front of them, and they keep the owl and everything it has earned.
 
-// is there a game to lose? On the start page a click on the picture only begins, which is nothing yet
-export const gameUnderway = () =>
-  page.play ? game.stage !== 'ready' : game.warmth > 0 || !['ready', 'warm'].includes(game.stage);
+// is there a game to lose?
+export const gameUnderway = () => page.play && game.stage !== 'ready';
 
 export function bringGameAlong() {
   pauseGame();

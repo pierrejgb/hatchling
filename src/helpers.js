@@ -7,6 +7,15 @@ export const clamp = THREE.MathUtils.clamp;
 export const rand = (a, b) => a + Math.random() * (b - a);
 export const pick = a => a[Math.floor(Math.random() * a.length)];
 
+// dice of their own, so a thing always looks the same and nothing else in the game changes
+export const fixedDice = seed => {
+  let n = seed;
+  return (a = 0, b = 1) => {
+    n = (n * 16807) % 2147483647;
+    return a + (n / 2147483647) * (b - a);
+  };
+};
+
 export const smooth = THREE.MathUtils.smoothstep;
 
 export const shuffled = a =>

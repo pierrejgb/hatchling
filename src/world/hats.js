@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { game } from '../state.js';
 import { vec } from '../helpers.js';
 import { root } from '../scene.js';
-import { bead, fuse, limb, mat, mesh, softBall, tinyBead } from '../shapes.js';
+import { bead, fuse, limb, mat, mesh, painted, shapeFrom, softBall, tinyBead } from '../shapes.js';
+import { FULL_TURN } from './egg.js';
 import { body, head } from '../owl/model.js';
 
 // Each one is modeled where the owl wears it: hats around the top of the head (between the ear tufts), the scarf around
@@ -164,47 +165,90 @@ addHat(
   { cheer: 'So lovely!' },
 );
 
+// One piece of knitted cloth. shape(u, v): a point of it, from 0 to 1 along the cloth and around it. The stripes are only
+// colors, so its folds run on underneath them. along, around: how many points in a stripe
+function knit(g, shape, colors, stripes, along, around) {
+  const list = { position: [], normal: [], color: [] };
+  const index = [];
+  const e = 0.002;
+  const out = (u, v) => {
+    const a = shape(u + e, v).sub(shape(u - e, v));
+    return a.cross(shape(u, v + e).sub(shape(u, v - e))).normalize();
+  };
+  for (let k = 0; k < stripes; k++) {
+    const c = colors[k % colors.length].color;
+    const first = list.position.length / 3;
+    for (let i = 0; i <= along; i++) {
+      for (let j = 0; j <= around; j++) {
+        const u = (k + i / along) / stripes;
+        const v = j / around;
+        list.position.push(...shape(u, v));
+        list.normal.push(...out(u, v));
+        list.color.push(c.r, c.g, c.b);
+        if (i === along || j === around) continue;
+        const a = first + i * (around + 1) + j;
+        const b = a + around + 1;
+        index.push(a, b, a + 1, a + 1, b, b + 1);
+      }
+    }
+  }
+  mesh(shapeFrom(list, index), painted, g);
+}
+
+// around the neck: a soft, flat roll with a fold in it, and stripes that lean a little
+function scarfRoll(u, v) {
+  const b = v * FULL_TURN;
+  const a = u * FULL_TURN + 0.055 * Math.sin(b) + 0.35;
+  const out = Math.cos(b);
+  const up = Math.sin(b);
+  const puff = 1 + 0.06 * Math.sin(a * 3 + 1);
+  const fold = Math.exp(-(((up - 0.18 - 0.34 * Math.sin(a * 2 + 0.6)) / 0.24) ** 2)) * Math.max(0, out);
+  const wide = 0.0071 * Math.sign(out) * Math.abs(out) ** 0.8 * puff - 0.0017 * fold - 0.0011 * up;
+  const high = 0.0084 * Math.sign(up) * Math.abs(up) ** 0.9 * puff + Math.sin(a * 2) * 0.0006;
+  return vec(Math.sin(a) * (0.0425 + wide), high, Math.cos(a) * (0.0395 + wide));
+}
+
+function scarfKnot(u, v) {
+  const a = u * FULL_TURN;
+  const b = Math.PI * (0.98 - 0.96 * v);
+  const r = Math.sin(b) ** 0.85 * (1 + 0.07 * Math.cos(a * 4 + v * 2.2));
+  return vec(0.0155 + Math.sin(a) * r * 0.0078, -0.0005 + Math.cos(b) * 0.0098, 0.0447 + Math.cos(a) * r * 0.0064);
+}
+
+// An end that hangs down over the belly: flat, with a soft wave and a fringe. front: how far it lies on top
+function scarfEnd(g, { x, lean, long, wave, colors, front }) {
+  const at = (u, w) => {
+    const d = 0.004 + long * u;
+    const side = w * (0.0046 + 0.0032 * Math.min(1, u * 2.2));
+    return vec(
+      x - Math.sin(lean) * d + Math.cos(lean) * side,
+      -d - Math.sin(lean) * side,
+      0.0482 + front - d * d * 0.9 + 0.0011 * Math.sin(w * 2.6 + wave + u * 2.5) - 0.0012 * w * w,
+    );
+  };
+  const flat = (u, v) => {
+    const b = v * FULL_TURN;
+    const w = Math.sin(b);
+    return at(u, Math.sign(w) * Math.abs(w) ** 0.7).add(vec(0, 0, Math.cos(b) * 0.0011));
+  };
+  knit(g, flat, colors, 5, 3, 12);
+  for (let i = 0; i < 5; i++) {
+    const from = at(1, (i - 2) / 2.3).toArray();
+    limb(g, from, at(1.13 + 0.02 * (i % 2), (i - 2) / 2.1).toArray(), 0.0011, 0.0008, colors[0], 5);
+  }
+}
+
 addHat(
   'scarf',
   'neck',
   [0, 0.0875, 0.001],
   [0.1, 0, 0],
-  [-0.25, 0.212, -0.01],
+  [-0.25, 0.23, -0.01],
   g => {
-    const at = a => vec(Math.sin(a) * 0.0425, Math.sin(a * 2) * 0.0006, Math.cos(a) * 0.0395);
-    for (let i = 0; i < 18; i++) {
-      mesh(
-        new THREE.TubeGeometry(
-          new THREE.CatmullRomCurve3([0, 1, 2, 3].map(k => at(((i - 0.03 + k * 0.353) / 18) * Math.PI * 2))),
-          4,
-          i % 2 ? 0.0078 : 0.0079,
-          10,
-        ),
-        i % 2 ? cloth : coral,
-        g,
-        [0, 0, 0],
-        [1, 0.95, 1],
-      );
-    }
-    mesh(bead, coral, g, [0.016, -0.001, 0.0435], [0.0085, 0.0085, 0.0065]);
-
-    // two striped ends
-    [
-      [0.0115, 0.2],
-      [0.0205, -0.12],
-    ].forEach(([x, lean], n) => {
-      for (let i = 0; i < 5; i++) {
-        const d = 0.008 + i * 0.0072;
-        mesh(
-          bead,
-          (i + n) % 2 ? coral : cloth,
-          g,
-          [x - Math.sin(lean) * d, -d, 0.0475 - i * i * 0.00022 + (i ? 0.0012 : 0)],
-          [0.0072, 0.0052, 0.003],
-          [0, 0.3 * (n ? 1 : 0.4), -lean],
-        );
-      }
-    });
+    knit(g, scarfRoll, [coral, cloth], 18, 4, 16);
+    knit(g, scarfKnot, [coral], 1, 22, 10);
+    scarfEnd(g, { x: 0.0118, lean: 0.23, long: 0.036, wave: 0, colors: [cloth, coral], front: 0.0005 });
+    scarfEnd(g, { x: 0.0188, lean: -0.13, long: 0.043, wave: 1.7, colors: [coral, cloth], front: 0.0022 });
   },
   { cheer: 'So cozy!', hold: [0.016, -0.0035, 0.045], grip: [0, 0, 0] }, // by its knot
 );

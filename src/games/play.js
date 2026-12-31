@@ -4,7 +4,8 @@ import { OWL_COLORS } from '../settings.js';
 import { game } from '../state.js';
 import { vec } from '../helpers.js';
 import { root } from '../scene.js';
-import { crackDots, egg, eggBottom, eggTop, shellMat } from '../world/egg.js';
+import { egg, eggBottom, eggTop, shellMat } from '../world/egg.js';
+import { cracks, growCracks } from '../world/egg-cracks.js';
 import { dressOwl } from '../owl/model.js';
 import { FAVORITES, nameOf, newOwl, thisOwl } from '../owl/links.js';
 import { owl } from '../owl/state.js';
@@ -193,8 +194,8 @@ function resetEgg() {
   eggTop.position.set(0, 0, 0);
   eggTop.rotation.set(0, 0, 0);
   eggBottom.scale.setScalar(1);
-  crackDots.visible = true;
-  crackDots.count = 0;
+  cracks.mesh.visible = true;
+  growCracks(0);
   shellMat.emissiveIntensity = 0;
 }
 

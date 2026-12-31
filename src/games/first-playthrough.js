@@ -5,7 +5,8 @@ import { FEED_RADIUS, HOPPERS, WARM_SECONDS } from '../settings.js';
 import { game } from '../state.js';
 import { vec } from '../helpers.js';
 import { gentle, root } from '../scene.js';
-import { crackDots, crackPts, egg, eggBottom, eggTop, shellMat } from '../world/egg.js';
+import { egg, eggBottom, eggTop, shellMat } from '../world/egg.js';
+import { cracks, growCracks } from '../world/egg-cracks.js';
 import { firstName, owlsMet, thisOwl } from '../owl/links.js';
 import { headAt, mouthAt, owl } from '../owl/state.js';
 import { hoppers } from '../world/grasshoppers.js';
@@ -35,7 +36,7 @@ export function ready({ dt, hs, clicked, touch, ctrl }) {
       : game.pointing
         ? 'Get comfortable, then touch your thumb and finger together to begin.'
         : touch
-          ? 'Tap or click anywhere to begin.'
+          ? 'Tap anywhere to begin.'
           : ctrl
             ? 'Get comfortable, then squeeze the trigger to begin.'
             : 'Get comfortable, then touch your thumb and finger together to begin.',
@@ -79,7 +80,7 @@ export function warm({ dt, hs }) {
     guide(c, 1.9);
   }
   shellMat.emissiveIntensity = game.warmth * 0.45 + (near ? 0.08 + Math.sin(game.clock * 6) * 0.05 : 0);
-  crackDots.count = Math.floor(game.warmth * crackPts.length);
+  growCracks(game.warmth);
   egg.rotation.z =
     Math.sin(game.clock * (gentle() ? 3 : 24)) * 0.07 * game.warmth * (Math.sin(game.clock * 2.3) > 0 ? 1 : 0.1);
 
@@ -91,7 +92,7 @@ export function hatchEgg() {
   setStage('hatch');
   skipSign.going = 0;
   egg.rotation.z = 0;
-  crackDots.visible = false;
+  cracks.mesh.visible = false;
   owl.sizeTo = 0.8;
   owl.target.set(0, 0, 0);
   burst(vec(0, 0.09, 0), 45, GOLD);

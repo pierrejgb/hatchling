@@ -1,9 +1,9 @@
-// The egg: a shell in two halves, its spots, and the cracks.
+// The egg: a shell in two halves, and its spots. Its cracks are in egg-cracks.js.
 
 import * as THREE from 'three';
-import { clamp, vec } from '../helpers.js';
+import { clamp, fixedDice, vec } from '../helpers.js';
 import { root } from '../scene.js';
-import { mat, recolored } from '../shapes.js';
+import { mat, recolored, shapeFrom } from '../shapes.js';
 
 export const egg = new THREE.Group();
 root.add(egg);
@@ -13,16 +13,17 @@ export const shellMat = mat(0xf6ead2, {
   roughness: 0.5,
   side: THREE.DoubleSide,
 });
+const rimMat = mat(0xfffaf0, { side: THREE.DoubleSide });
 const EGG_RADIUS = 0.062;
 
 // th from top
-const eggPoint = (th, ph, k = 1) => {
+export const eggPoint = (th, ph, k = 1) => {
   const r = EGG_RADIUS * Math.sin(th) * (1 - 0.13 * Math.cos(th)) * k;
   return vec(r * Math.cos(ph), EGG_RADIUS * 1.3 * Math.cos(th) * k, r * Math.sin(ph));
 };
 
 // which way the shell faces there
-const eggOut = (th, ph) => {
+export const eggOut = (th, ph) => {
   const e = eggPoint(th, ph);
   return eggPoint(th + 0.01, ph)
     .sub(e)
@@ -31,18 +32,48 @@ const eggOut = (th, ph) => {
     .negate();
 };
 
-const crackEdge = ph => 1.35 + (0.13 * Math.asin(Math.sin(ph * 9))) / 1.57;
+// Where the shell comes apart: teeth of different sizes, as [around the egg, from the top]
+export const FULL_TURN = Math.PI * 2;
+export const TEETH = [];
+{
+  const dice = fixedDice(5);
+  const many = 20;
+  for (let i = 0; i < many; i++) {
+    const ph = ((i + dice(-0.27, 0.27)) / many) * FULL_TURN;
+    TEETH.push([ph, 1.35 + (i % 2 ? 1 : -1) * dice(0.05, 0.155)]);
+  }
+}
+
+// how far from the top the shell breaks there
+export function crackEdge(ph) {
+  const at = ((ph % FULL_TURN) + FULL_TURN) % FULL_TURN;
+  const next = Math.max(
+    0,
+    TEETH.findIndex(([a]) => a > at),
+  );
+  const [b, thB] = TEETH[next];
+  const [a, thA] = TEETH.at(next - 1);
+  const apart = (b - a + FULL_TURN) % FULL_TURN;
+  return thA + ((thB - thA) * ((at - a + FULL_TURN) % FULL_TURN)) / apart;
+}
+
+// the columns of points that the shell is made of: one at every tooth, and three in between
+const COLUMNS = TEETH.flatMap(([a], i) => {
+  const last = i === TEETH.length - 1;
+  const b = TEETH[last ? 0 : i + 1][0] + (last ? FULL_TURN : 0);
+  return [0, 1, 2, 3].map(k => a + ((b - a) * k) / 4);
+});
+COLUMNS.push(COLUMNS[0] + FULL_TURN);
 
 function makeShell(top) {
-  const g = new THREE.BufferGeometry();
   const p = [];
   const n = [];
   const ix = [];
-  const W = 72;
+  const W = COLUMNS.length - 1;
   const H = 18;
   for (let j = 0; j <= H; j++) {
     for (let i = 0; i <= W; i++) {
-      const ph = (i / W) * Math.PI * 2;
+      const ph = COLUMNS[i];
       const z = crackEdge(ph);
       const th = top ? (z * j) / H : z + ((Math.PI - z) * j) / H;
       p.push(...eggPoint(th, ph));
@@ -54,10 +85,21 @@ function makeShell(top) {
       }
     }
   }
-  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3));
-  g.setIndex(ix);
-  return new THREE.Mesh(g, shellMat);
+  const shell = new THREE.Mesh(shapeFrom({ position: p, normal: n }, ix), shellMat);
+  shell.add(new THREE.Mesh(brokenEdge(), rimMat));
+  return shell;
+}
+
+// how thick the shell is, seen where it has broken
+function brokenEdge() {
+  const p = [];
+  const ix = [];
+  COLUMNS.forEach((ph, i) => {
+    const th = crackEdge(ph);
+    p.push(...eggPoint(th, ph), ...eggPoint(th, ph, 0.95));
+    if (i) ix.push(i * 2 - 2, i * 2, i * 2 - 1, i * 2 - 1, i * 2, i * 2 + 1);
+  });
+  return shapeFrom({ position: p }, ix);
 }
 
 export const eggTop = makeShell(true);
@@ -110,27 +152,5 @@ export const spotMat = recolored(0x8fa7c9);
       }
     }
   });
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3));
-  g.setIndex(ix);
-  eggTop.add(new THREE.Mesh(g, spotMat));
+  eggTop.add(new THREE.Mesh(shapeFrom({ position: p, normal: n }, ix), spotMat));
 }
-
-export const crackPts = [];
-
-for (let i = 0; i <= 144; i++) {
-  const ph = Math.PI / 2 + (((i % 2 ? 1 : -1) * Math.ceil(i / 2)) / 72) * Math.PI;
-  crackPts.push({ ph, p: eggPoint(crackEdge(ph), ph, 1.012) });
-}
-
-export const crackDots = new THREE.InstancedMesh(
-  new THREE.SphereGeometry(0.0022, 6, 5),
-  new THREE.MeshBasicMaterial({ color: 0x5b3a22 }),
-  crackPts.length,
-);
-
-crackPts.forEach((c, i) => crackDots.setMatrixAt(i, new THREE.Matrix4().setPosition(c.p)));
-crackDots.frustumCulled = false;
-crackDots.count = 0;
-egg.add(crackDots);

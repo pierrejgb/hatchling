@@ -42,11 +42,12 @@ import { hidingTree, rustlingSpot, SPOT_NAMES, TREE_NAMES } from './words.js';
 import { addJob, feedGrasshopper, holdHand, MOVES_AT, pressSign, tossToyTo, wearHat } from './jobs.js';
 
 // Returns [{ key, label, run, off: not at this moment, more: a few words about it, opens: for the Menu button, whether
-// the menu is open }]. Nothing at all: the last buttons stay, switched off, until there is something new.
+// the menu is open, now: this game is being played }]. Nothing at all: the last buttons stay, switched off, until there
+// is something new.
 export function possibleActions() {
   const list = [];
-  const add = (key, label, run, off = false, more = '', opens = null) =>
-    list.push({ key, label, run, off, more, opens });
+  const add = (key, label, run, off = false, more = '', opens = null, now = false) =>
+    list.push({ key, label, run, off, more, opens, now });
   if (game.trial || game.paused) return list;
   if (menu.open) menuActions(add);
   else STAGE_ACTIONS[game.stage]?.(add);
@@ -115,6 +116,8 @@ function menuActions(add) {
       stopsHere(b.game)
         ? 'Stop playing. ' + stopText(b.game, first)
         : about(first) + (stamps.has(id) ? ' You have this stamp.' : ''),
+      null,
+      id === game.activity,
     );
   }
   add('close', 'Menu', askForMenu, false, closeText(first), true);

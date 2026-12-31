@@ -105,6 +105,11 @@ function nameButton(b, a) {
   if (a.opens !== null && b.getAttribute('aria-expanded') !== String(a.opens)) {
     b.setAttribute('aria-expanded', String(a.opens));
   }
+  // what the light edge around its sign says
+  if (b.hasAttribute('aria-current') !== a.now) {
+    if (a.now) b.setAttribute('aria-current', 'true');
+    else b.removeAttribute('aria-current');
+  }
   if (b.getAttribute('aria-disabled') !== String(!!a.off)) b.setAttribute('aria-disabled', String(!!a.off));
 }
 
@@ -118,8 +123,8 @@ function passFocusOn(old, had, keys, first) {
 }
 
 export function updatePage(gone) {
-  if (!page.play) return;
   panel.visible = false;
+  if (!page.play) return;
   speech.tick -= gone;
   speech.look -= gone;
   speech.t += gone;
@@ -147,7 +152,7 @@ export function updatePage(gone) {
   const dim = Math.round(smooth(hunt.dark, 0, 1) * 20) / 20;
   if (dim !== speech.dim) {
     speech.dim = dim;
-    document.body.style.backgroundColor = dim
+    document.documentElement.style.backgroundColor = dim
       ? 'rgb(' +
         [
           [39, 5],

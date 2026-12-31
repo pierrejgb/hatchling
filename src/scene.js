@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { useOlderLayers } from '../xr-binding.js';
 import { page } from './state.js';
+import { fitClearing } from './world/backdrop.js';
 
 // without WebGL there is no game: the page says so and what to do (see #wait in build.mjs), and nothing after this runs
 export const renderer = (() => {
@@ -25,8 +26,10 @@ if (!renderer.extensions.has('WEBGL_multisampled_render_to_texture')) useOlderLa
 renderer.xr.setReferenceSpaceType('local-floor');
 document.getElementById('stage').appendChild(renderer.domElement);
 export const scene = new THREE.Scene();
-export const BACKGROUND = new THREE.Color(0x27304f);
-scene.background = BACKGROUND;
+
+// On the page the clearing shows through behind the picture, and in the headset the room does. Only a headset that can't
+// show the room gets a plain color.
+export const NO_ROOM = new THREE.Color(0x27304f);
 export const camera = new THREE.PerspectiveCamera(45, 1, 0.02, 30);
 export const skyLight = new THREE.HemisphereLight(0xfff4e0, 0x56607f, 2.3);
 scene.add(skyLight);
@@ -41,17 +44,21 @@ scene.add(root);
 // played in the browser window, with a mouse, a finger or the buttons under the picture. Nothing there has a time limit
 export const onPage = () => !renderer.xr.isPresenting;
 
+// the page of a device that has a headset view, before it is started. It only shows the egg, and buttons under it
+export const onStartPage = () => onPage() && !page.play;
+
 export const gentle = () => page.calm && onPage(); // less shaking and fewer sparkles
 
 export function fitPicture() {
   if (renderer.xr.isPresenting) return;
-  const box = page.play ? document.getElementById('stage') : null;
-  const w = Math.max(1, box ? box.clientWidth : innerWidth);
-  const h = Math.max(1, box ? box.clientHeight : innerHeight);
+  const box = document.getElementById('stage');
+  const w = Math.max(1, box.clientWidth);
+  const h = Math.max(1, box.clientHeight);
   const a = w / h;
   renderer.setSize(w, h);
   camera.aspect = a;
   const need = Math.max(0.72, 0.8 / a);
+  fitClearing(w, h, need);
   const dist = need / 2 / Math.tan(Math.PI / 8);
   camera.position.set(0, 1.19 + dist * 0.12, dist);
   camera.lookAt(0, 1.165, 0);

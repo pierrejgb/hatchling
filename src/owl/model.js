@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, smooth, vec } from '../helpers.js';
 import { root } from '../scene.js';
-import { ball, fuse, mat, mesh } from '../shapes.js';
+import { ball, fuse, mat, mesh, shapeFrom } from '../shapes.js';
 import { spotMat } from '../world/egg.js';
 import {
   amber,
@@ -53,28 +53,50 @@ mesh(
   body,
 );
 
-// overlapping chest feathers
-[
-  [0.092, 4],
-  [0.079, 5],
-  [0.066, 4],
-  [0.053, 5],
-  [0.041, 4],
-].forEach(([y, n], row) => {
+// a point of the belly, and which way the belly faces there
+const onBelly = (x, y) => {
+  const dy = (y - 0.054) / 0.057;
+  const k = slim(dy);
+  return vec(x, y, Math.sqrt(Math.max(0, 1 - dy * dy - (x / (0.0485 * k)) ** 2)) * 0.044 * k);
+};
+const bellyOut = (x, y) => {
+  const across = onBelly(x + 0.0004, y).sub(onBelly(x - 0.0004, y));
+  const up = onBelly(x, y + 0.0004).sub(onBelly(x, y - 0.0004));
+  return across.cross(up).normalize();
+};
+
+const FLECK = mixPaint(CREAM, mixPaint(PEACH, TAN, 0.55), 0.72);
+
+// A small drop, pointed at the top. It follows the belly a hair above it and gets the same light, so it looks painted on
+function fleck(x0, y0, size) {
+  const list = { position: [], normal: [], fixed: [], dyed: [] };
+  const index = [];
+  const ACROSS = 4;
+  const DOWN = 7;
+  for (let j = 0; j <= DOWN; j++) {
+    const v = j / DOWN;
+    const half = 0.0029 * size * Math.sin(Math.PI * Math.min(1, 0.04 + v * 0.93) ** 1.6);
+    const y = y0 + 0.0035 - 0.0085 * size * v;
+    for (let i = 0; i <= ACROSS; i++) {
+      const x = x0 + half * ((i / ACROSS) * 2 - 1);
+      const out = bellyOut(x, y);
+      list.position.push(...onBelly(x, y).addScaledVector(out, 0.0002));
+      list.normal.push(...out);
+      list.fixed.push(...FLECK.slice(0, 3));
+      list.dyed.push(...FLECK.slice(3));
+      if (i === ACROSS || j === DOWN) continue;
+      const a = j * (ACROSS + 1) + i;
+      const b = a + ACROSS + 1;
+      index.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+  }
+  return shapeFrom(list, index);
+}
+
+[3, 4, 5, 4, 5, 4].forEach((n, row) => {
   for (let i = 0; i < n; i++) {
-    const x = (i - (n - 1) / 2) * 0.0145;
-    const dy = (y - 0.054) / 0.057;
-    const k = slim(dy);
-    const q = 1 - dy * dy - (x / (0.0485 * k)) ** 2;
-    if (q <= 0) continue;
-    mesh(
-      feather(0.021, 0.0072, 0.0024, CREAM, mixPaint(CREAM, PEACH, 0.35 + 0.1 * row), mixPaint(PEACH, TAN, 0.75), 0),
-      plumage,
-      body,
-      [x, y + 0.003, Math.sqrt(q) * 0.044 * k - 0.0012],
-      [1, 1, 1],
-      [-0.1 - dy * 0.7, x * 13, 0],
-    );
+    const x = (i - (n - 1) / 2) * 0.0135 + Math.sin(i * 5 + row * 3) * 0.0008;
+    mesh(fleck(x, 0.035 + row * 0.0104, 0.9 + 0.12 * Math.sin(i * 3 + row * 7)), plumage, body);
   }
 });
 

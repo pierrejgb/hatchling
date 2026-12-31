@@ -18,7 +18,8 @@ export const recolored = color => {
   return m;
 };
 
-const painted = mat(0xffffff, { vertexColors: true });
+// colors come with the shape itself, point by point
+export const painted = mat(0xffffff, { vertexColors: true });
 
 export const mesh = (g, m, parent, p = [0, 0, 0], s = [1, 1, 1], r = [0, 0, 0]) => {
   // small things need less detail, except on the owl's face
@@ -58,6 +59,7 @@ export function fuse(group) {
         const n = g.attributes.position.count;
         if (m !== painted) return g;
         g.deleteAttribute('uv');
+        if (g.attributes.color) return g;
         g.setAttribute(
           'color',
           new THREE.Float32BufferAttribute(
@@ -71,6 +73,19 @@ export function fuse(group) {
     group.remove(...same);
     group.add(new THREE.Mesh(joined, m));
   }
+}
+
+// A shape from lists of numbers: where its points are, and what else belongs to each of them (color, normal and so on).
+// Without normals it is smooth.
+export function shapeFrom(lists, index) {
+  const g = new THREE.BufferGeometry();
+  const points = lists.position.length / 3;
+  for (const [name, list] of Object.entries(lists)) {
+    g.setAttribute(name, new THREE.Float32BufferAttribute(list, list.length / points));
+  }
+  g.setIndex(index);
+  if (!lists.normal) g.computeVertexNormals();
+  return g;
 }
 
 // a thin tapered rod between two points

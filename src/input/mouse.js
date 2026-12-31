@@ -2,7 +2,7 @@
 
 import * as THREE from 'three';
 import { page } from '../state.js';
-import { onPage, renderer } from '../scene.js';
+import { onPage, onStartPage, renderer } from '../scene.js';
 import { dropOffers } from '../world/nest-offers.js';
 import { hands, MOUSE } from './hands.js';
 import { startAudio } from '../sound.js';
@@ -26,6 +26,7 @@ export const finger = {
 };
 
 const setMouse = e => {
+  if (onStartPage()) return;
   const r = canvas.getBoundingClientRect();
   mouseAt.set(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2);
   hands[MOUSE].active = true;
@@ -52,7 +53,7 @@ canvas.addEventListener('pointermove', e => {
 });
 
 canvas.addEventListener('pointerdown', e => {
-  if (page.halted && onPage()) return;
+  if (onStartPage() || (page.halted && onPage())) return;
   pilotOff();
   setMouse(e);
   startAudio();

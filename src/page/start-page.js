@@ -1,6 +1,6 @@
 // The start page.
 
-import { game } from '../state.js';
+import { game, page } from '../state.js';
 import { firstName, nameKnown, nameOf, owlsMet, thisOwl } from '../owl/links.js';
 import { reset } from '../games/play.js';
 import { enterButton, noteLine, owlList, swapButton } from './elements.js';
@@ -11,15 +11,17 @@ export let atStart = true;
 // far. Offers to keep playing after leaving the headset view
 export function greet() {
   if (game.headsetMode) {
-    enterButton.textContent = game.paused
+    enterButton.lastElementChild.textContent = game.paused
       ? 'Keep playing' + (nameKnown() || owlsMet.has(thisOwl.code) ? ' with ' + firstName() : '')
       : game.headsetMode === 'immersive-ar'
         ? 'Start in your room'
         : 'Start in headset';
-    noteLine.textContent = game.paused?.barehanded
-      ? 'Closed by accident? In some browsers, pinching with your left palm toward your face goes back. ' +
-        'Turn that palm away when you pinch.'
-      : 'Clear some space around you, then start.';
+    if (!page.play) {
+      noteLine.textContent = game.paused?.barehanded
+        ? 'Closed by accident? In some browsers, pinching with your left palm toward your face goes back. ' +
+          'Turn that palm away when you pinch.'
+        : '';
+    }
   }
   atStart = game.stage === 'ready' || !!game.paused;
   const known = game.returning || owlsMet.has(thisOwl.code);
@@ -34,10 +36,14 @@ export function greet() {
   owlList.hidden = !atStart || (!known && !rest.length);
   swapButton.hidden = !atStart || !(known || game.paused);
   if (known) {
+    // the name stays on one line
+    const name = document.createElement('b');
+    name.textContent = nameOf(thisOwl);
+    const waits = game.returning && !owlsMet.has(thisOwl.code) && !game.paused;
     owlList.append(
-      game.returning && !owlsMet.has(thisOwl.code) && !game.paused
-        ? 'Welcome back! ' + nameOf(thisOwl) + ' is waiting in this egg.'
-        : 'Bookmark this page to visit ' + nameOf(thisOwl) + ' again.',
+      waits ? 'Welcome back! ' : 'Bookmark this page to visit ',
+      name,
+      waits ? ' is waiting in this egg.' : ' again.',
     );
   }
   if (rest.length) {
