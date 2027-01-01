@@ -175,15 +175,18 @@ function starActions(add) {
     game.stars.length + pilot.queue.length + (pilot.now ? 1 : 0) >=
     Math.min(3, (game.grown ? STARS_AGAIN : STARS) - game.caught);
   [
-    ['left', -0.24],
-    ['middle', 0],
-    ['right', 0.24],
-  ].forEach(([where, x]) =>
+    ['left', -0.23, 0.1],
+    ['middle', 0, 0.09],
+    ['right', 0.23, 0.1],
+  ].forEach(([where, x, wide]) =>
     add(
       'star-' + where,
       x ? 'Hang a star on the ' + where : 'Hang a star in the middle',
       () => {
-        const p = vec(x + rand(-0.05, 0.05), rand(0.18, 0.34), 0.08);
+        // high and low in turns, or the constellation would only be a line between three places. In the middle always
+        // high, because the nest is there
+        const low = x && (game.caught + game.stars.length + pilot.queue.length) % 2;
+        const p = vec(x + rand(-wide, wide), low ? rand(0.13, 0.2) : rand(0.27, 0.36), 0.08);
         addJob('star', { at: () => p, ready: () => game.stageTime > 1.05 && game.stars.length < 3 });
       },
       full,

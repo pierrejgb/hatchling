@@ -1,7 +1,7 @@
 // The first time through: from the egg to an owl that is ready to fly. One function for each stage; games/update.js
 // calls them. The first landing comes next, in games/first-landing.js.
 
-import { FEED_RADIUS, HOPPERS, WARM_SECONDS } from '../settings.js';
+import { FEED_RADIUS, HOPPERS, MENU_QUIET, WARM_SECONDS } from '../settings.js';
 import { game } from '../state.js';
 import { vec } from '../helpers.js';
 import { gentle, root } from '../scene.js';
@@ -100,7 +100,7 @@ export function hatchEgg() {
   setTimeout(() => sfx.hoot(), 900);
 }
 
-// from here on there is a menu. later: seconds until it opens by itself
+// from here on there is a menu. later: seconds of quiet until it opens by itself
 export function becomeGrown(later) {
   setTimeout(() => sfx.hoot(), 1200);
   game.grown = true;
@@ -128,7 +128,7 @@ export function hatch() {
   if (game.stageTime > 3.8 && game.skipping) {
     setStage('finale');
     game.stageTime = 6;
-    becomeGrown(8);
+    becomeGrown(MENU_QUIET);
   } else if (game.stageTime > 3.8) {
     setStage('feed');
   }

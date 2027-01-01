@@ -24,12 +24,13 @@ export const menu = {
   page: 'main', // or 'sure': the question about a new egg
   t: 0, // seconds this page has been out
   asked: false, // the player pressed a button that opens or closes it
-  later: 0, // seconds until it opens by itself
+  later: 0, // seconds of quiet until it opens by itself, or 0: it doesn't
   over: null, // the sign that the player looks into: a hand points at it, or its button has the focus
   next: null, // the one that takes its place, if the hand stays there
   steady: 0, // seconds that hand has been there
   parked: 0, // above 0: the hand that opened it hasn't left the Menu sign yet, so that doesn't count as looking into it
   rest: 0, // seconds since the player last looked into a sign or pressed anything
+  stare: 0, // seconds that the player has been looking into the same sign, without pressing anything
   hush: 0, // seconds left in which the worm keeps quiet, because the player is looking at another sign
   knows: false, // the player has chosen something from it before, so it needn't explain itself
   visit: 0, // how often it was opened since then

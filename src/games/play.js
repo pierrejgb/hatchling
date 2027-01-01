@@ -1,9 +1,8 @@
 // Starting and stopping games.
 
-import { OWL_COLORS } from '../settings.js';
+import { MENU_QUIET, OWL_COLORS } from '../settings.js';
 import { game } from '../state.js';
 import { vec } from '../helpers.js';
-import { root } from '../scene.js';
 import { egg, eggBottom, eggTop, shellMat } from '../world/egg.js';
 import { cracks, growCracks } from '../world/egg-cracks.js';
 import { dressOwl } from '../owl/model.js';
@@ -11,6 +10,7 @@ import { FAVORITES, nameOf, newOwl, thisOwl } from '../owl/links.js';
 import { owl } from '../owl/state.js';
 import { hoppers } from '../world/grasshoppers.js';
 import { burst, GOLD } from '../world/sparks.js';
+import { clearStars } from '../world/constellation.js';
 import { hats, takeOff } from '../world/hats.js';
 import { branchSizes } from '../world/branches.js';
 import { resetToy, setToyMode, toy } from '../world/toy-mouse.js';
@@ -80,8 +80,7 @@ export function stopGame() {
       setHuntPhase('close');
     }
   } else if (game.stage !== 'finale') {
-    game.stars.forEach(s => root.remove(s.m));
-    game.stars = [];
+    clearStars();
     if (game.stage === 'hide') endSeek();
     if (game.stage === 'nest') endNest();
     setStage('finale');
@@ -112,11 +111,13 @@ export function putAway() {
   game.idle = game.activityTime = 0;
 }
 
-// the menu opens by itself, so there is always something to do next
-export function finishGame(title, text) {
+// The menu opens by itself after a while, so there is always something to do next. quiet: the game had an ending of its
+// own, so there is no fanfare
+export function finishGame(title, text, quiet = false) {
   stopGame();
   game.cheer = { title, text, t: 0 };
-  menu.later = 4;
+  menu.later = MENU_QUIET;
+  if (quiet) return;
   sfx.win();
   burst(vec(0, 0.42, -0.1), 40, GOLD, 0.4);
 }
@@ -147,8 +148,7 @@ export function reset(fresh = false) {
     b.by = null;
     b.g.position.copy(b.home);
   });
-  game.stars.forEach(s => root.remove(s.m));
-  game.stars = [];
+  clearStars();
   game.owlName = nameOf(thisOwl);
   dressOwl(OWL_COLORS[thisOwl.color % OWL_COLORS.length]);
   drawSign(skipSign);
@@ -186,7 +186,7 @@ function resetGames() {
 }
 
 function resetEgg() {
-  game.warmth = game.fed = game.caught = game.bothRaised = 0;
+  game.warmth = game.fed = game.caught = 0;
   egg.visible = true;
   egg.position.set(0, 0.045, 0);
   egg.scale.setScalar(1);

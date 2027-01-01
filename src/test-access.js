@@ -10,6 +10,7 @@ import { decode, encode, FAVORITES, newOwl, owlsMet, thisOwl } from './owl/links
 import { mouthAt, owl } from './owl/state.js';
 import { hoppers } from './world/grasshoppers.js';
 import { ring } from './world/sparks.js';
+import { constellation } from './world/constellation.js';
 import { earnHat, hats, putOn, takeOff } from './world/hats.js';
 import { branchSizes, gameBranches } from './world/branches.js';
 import { TAIL, toy } from './world/toy-mouse.js';
@@ -76,6 +77,7 @@ export function openToTests(stepGame) {
     placeMaterial,
     emptyNest,
     landing,
+    constellation,
     moves,
     beginMove,
     nestLayerRoot,

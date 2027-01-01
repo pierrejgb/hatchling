@@ -2,11 +2,11 @@
 
 import { game, page } from '../state.js';
 import { vec } from '../helpers.js';
-import { root } from '../scene.js';
 import { egg, eggBottom, eggTop } from '../world/egg.js';
 import { owl } from '../owl/state.js';
 import { hoppers } from '../world/grasshoppers.js';
 import { ring } from '../world/sparks.js';
+import { clearStars } from '../world/constellation.js';
 import { hats } from '../world/hats.js';
 import { setToyMode, toy } from '../world/toy-mouse.js';
 import { bellCall, menu } from '../menu/state.js';
@@ -44,11 +44,10 @@ export function pauseGame() {
   } else if (game.stage === 'hide') {
     endSeek();
   }
-  game.stars.forEach(s => root.remove(s.m));
-  game.stars = [];
+  clearStars();
   Object.assign(menu, { open: false, over: null, asked: false, later: 0 });
   game.buddy = game.nextActivity = game.cheer = null;
-  game.sat = game.wow = game.idle = game.bothRaised = 0;
+  game.sat = game.wow = game.idle = 0;
   Object.assign(owl, { petTo: 0, hop: 0, dance: 0 });
   owl.pos.set(0, 0, 0);
   owl.vel.set(0, 0, 0);

@@ -8,7 +8,7 @@ import { owl } from '../owl/state.js';
 import { fidget, hoppers } from '../world/grasshoppers.js';
 import { ring } from '../world/sparks.js';
 import { menu, SIGN_AT } from '../menu/state.js';
-import { activeHands, gapTo, hands, headPos, isController } from '../input/hands.js';
+import { activeHands, gapTo, hands, isController } from '../input/hands.js';
 import { menuSign, skipSign } from '../menu/sign-tree.js';
 import { panel } from '../panel.js';
 import { nearThing } from '../input/reach.js';
@@ -65,10 +65,6 @@ export function updateGame(dt) {
     ctrl: hs.some(isController),
     how: null,
   };
-  if (wantsRestart(dt)) {
-    reset(true);
-    return;
-  }
 
   // any squeeze, pinch or tap calls the owl
   if (frame.clicked.length) noticePlayer();
@@ -88,14 +84,6 @@ export function updateGame(dt) {
   }
   showGrasshoppers(dt);
   if (!skipAhead(frame)) STAGES[game.stage]?.(frame);
-}
-
-// Restart shortcut: raise both hands to eye level and pinch (or hold both triggers) for 3 seconds to restart. The
-// raised hands matter: beginners often squeeze both hands without meaning anything by it.
-function wantsRestart(dt) {
-  const raised = h => h.active && !h.flat && h.held.has('trigger') && h.pos.y > headPos.y - 0.05;
-  game.bothRaised = hands.filter(raised).length > 1 && game.stage !== 'ready' ? game.bothRaised + dt : 0;
-  return game.bothRaised > 3;
 }
 
 // The sign, the button B or Y, or a button on the page opens and closes the menu

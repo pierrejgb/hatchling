@@ -15,7 +15,6 @@ export const game = {
   activityTime: 0, // seconds this activity has been out
   cheer: null, // what the sign says after a game: { title, text, t }. quiet: news waits for it
   idle: 0, // seconds nobody has done anything
-  bothRaised: 0, // seconds both hands have been raised and pinching: the shortcut to restart
 
   // The first time through
   warmth: 0, // how warm the egg is, 0 to 1

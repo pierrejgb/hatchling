@@ -1,6 +1,7 @@
 // Cozy Nest: the player and the owl make the nest nicer together, one layer at a time. What is in the nest is kept in
 // world/nest-catalog.js and stays there; this file is only about the activity.
 
+import { MENU_QUIET } from '../settings.js';
 import { game, page } from '../state.js';
 import { vec } from '../helpers.js';
 import { onPage } from '../scene.js';
@@ -223,7 +224,7 @@ export function finishEditing() {
   if (NEST_LAYERS.some(l => nest[l.id] !== cozy.was[l.id])) setNestPhase('settle');
   else {
     stopGame();
-    menu.later = 4;
+    menu.later = MENU_QUIET;
   }
 }
 
@@ -242,7 +243,7 @@ export function finishNest() {
   const [title, text, step] = settledWords();
   stopGame();
   game.cheer = { title, text, step, t: 0, quiet: true };
-  menu.later = 9;
+  menu.later = MENU_QUIET + 1;
 }
 
 /* A bundle in the hand */

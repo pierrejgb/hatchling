@@ -1,10 +1,11 @@
-// Little things that the grown owl does by itself when nobody is doing anything: it shakes its feathers, preens,
-// sneezes, straightens its nest, and falls asleep in the end. There is nothing to gain from them, and nothing waits for
-// them: whatever the player does ends them at once.
+// Little things that the grown owl does by itself when nobody is doing anything: it shakes its feathers, preens, rubs
+// its beak on the nest, sneezes, straightens its nest, and falls asleep in the end. There is nothing to gain from them,
+// and nothing waits for them: whatever the player does ends them at once. The open menu is a part of the place where the
+// owl lives, so all of it goes on there too, as long as nobody is looking for a game.
 
-import { FIRST_MOVE, NEXT_MOVE, SLEEP_SECONDS } from '../settings.js';
+import { FIRST_MOVE, NEXT_MOVE, SLEEP_SECONDS, STARE_SECONDS } from '../settings.js';
 import { game, page } from '../state.js';
-import { pick, rand, smooth } from '../helpers.js';
+import { pick, rand, smooth, vec } from '../helpers.js';
 import { owl } from '../owl/state.js';
 import { hats } from '../world/hats.js';
 import { toy } from '../world/toy-mouse.js';
@@ -12,6 +13,7 @@ import { nest } from '../world/nest-catalog.js';
 import { nestView, RIM_TIP, TRIM_AT } from '../world/nest-layers.js';
 import { bellCall, menu } from '../menu/state.js';
 import { sfx } from '../sound.js';
+import { hands } from '../input/hands.js';
 import { inNest } from '../owl/attention.js';
 import { hunt } from './night-hunt.js';
 import { isQuiet, visitor } from './visitor.js';
@@ -49,6 +51,7 @@ const once = (at, dt) => moves.t >= at && moves.t - dt < at;
 const MOVES = {
   shake: { time: 1.9, often: 3, act: shakeFeathers },
   preen: { time: 3.6, often: 3, act: preen },
+  rub: { time: 3.4, often: 2, act: rubBeak },
   sneeze: { time: 2, often: 1, may: () => since.sneeze > 300, act: sneeze },
   fix: { time: 3, often: 2, may: () => since.fix > 180 && !!(nest.rim || nest.trim), act: straighten },
   yawn: { time: 2.3, often: 0, act: yawn },
@@ -81,6 +84,27 @@ function preen(t, dt) {
   cue.doze = t > 0.7 && t < 2.6;
   if (t > 0.9 && t < 2.5) owl.chew = Math.max(owl.chew, 0.05);
   if (once(1, dt) || once(1.8, dt)) sfx.rustle(owl.pos, 0.03);
+}
+
+// Birds clean their beak like this: it leans over the edge of the nest and wipes first one side, then the other
+const RUBS = [1, 1.55, 2.1];
+
+function rubBeak(t, dt) {
+  const cue = owl.cue;
+  const way = moves.face + moves.side * 0.55;
+  const at = vec(Math.sin(way) * 0.1, 0.02, Math.cos(way) * 0.1);
+  if (t < 2.9) cue.face = cue.look = at;
+  cue.step = 0.05 * hump(t, 0.3, 2.4, 0.4);
+  cue.bow = (nest.rim ? 0.9 : 1) * hump(t, 0.45, 2.45, 0.35);
+  const on = hump(t, 0.9, 2.45, 0.15);
+  const swing = Math.sin(((t - 0.85) / 0.55) * Math.PI) * on;
+  if (on > 0.01) {
+    cue.tilt = 0.5 * swing;
+    cue.turn = 0.4 * swing;
+  }
+  cue.doze = t > 0.9 && t < 2.6;
+  if (RUBS.some(x => once(x, dt))) sfx.scrape(at);
+  if (once(2.9, dt)) owl.face = moves.face;
 }
 
 function sneeze(t, dt) {
@@ -140,12 +164,16 @@ function whereItIs() {
   if (game.stage !== 'finale' || game.paused || game.arriving || game.trial || hunt.phase || owl.flying) return null;
   if (toy.mode !== 'home' || hats.some(x => x.by) || owl.petTo) return null;
   if (menu.open) {
-    return menu.u === 1 && menu.page === 'main' && !menu.over && !game.buddy && inNest() ? 'menu' : null;
+    return menu.u === 1 && menu.page === 'main' && !looksForGame() && !game.buddy && inNest() ? 'menu' : null;
   }
   if (game.buddy) return game.sat ? 'hand' : null;
   if (bellCall.t) return inNest() ? 'bell' : null;
   return isQuiet() ? 'nest' : null;
 }
+
+// Is somebody using the open menu? A hand in a lap can point at the same sign forever, and on the page the focus is
+// always on some button, so after a while that doesn't count anymore
+const looksForGame = () => (menu.over && menu.stare < STARE_SECONDS) || hands.some(h => h.active && h.pinch);
 
 // called when the bell rings. Returns true if the owl was asleep: then it stretches first
 export function wakeForBell() {
@@ -181,6 +209,7 @@ function stop() {
     // it turns back, unless it has already turned to something else
     if (owl.cue.face === null) owl.face = moves.face;
   }
+  if (moves.now === 'rub' && owl.cue.face === null) owl.face = moves.face;
   moves.now = null;
 }
 
@@ -227,19 +256,16 @@ function chooseMove() {
     if (moves.shaken || game.sat < 6) return;
     moves.shaken = true;
     beginMove('shake');
-  } else if (where === 'nest' && quiet > SLEEP_SECONDS && !visitorIsHere()) {
+  } else if (where !== 'bell' && quiet > SLEEP_SECONDS && !visitorIsHere()) {
     beginMove('yawn');
   } else if (where !== 'bell' && !moves.gap && quiet > moves.first && !visitorIsHere()) {
-    // with the menu open, only what doesn't draw much attention
-    const list = (where === 'menu' ? ['shake', 'preen'] : Object.keys(MOVES)).filter(
-      id => id !== moves.last && (MOVES[id].may?.() ?? true),
-    );
+    const list = Object.keys(MOVES).filter(id => id !== moves.last && (MOVES[id].may?.() ?? true));
     const next = pick(list.flatMap(id => Array(MOVES[id].often).fill(id)));
     if (next) beginMove(next);
   }
 }
 
-const visitorIsHere = () => visitor.here || visitor.going > 0;
+export const visitorIsHere = () => visitor.here || visitor.going > 0;
 
 // The two hats with a wide brim don't sit as tight: they wobble after a shake, and the owl tosses its head to set them
 // right

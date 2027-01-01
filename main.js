@@ -38,6 +38,7 @@ import './src/owl/links.js';
 import './src/owl/state.js';
 import './src/world/grasshoppers.js';
 import { animateSparks } from './src/world/sparks.js';
+import { animateConstellation } from './src/world/constellation.js';
 import './src/world/buttons.js';
 import './src/world/hats.js';
 import './src/world/glasses-and-bows.js';
@@ -179,6 +180,7 @@ const stepGame = dt => {
   animateHighlights(dt);
   animatePointers(dt);
   animateSparks(dt);
+  animateConstellation(dt);
 
   // a press lasts for one frame
   hands.forEach(h => {

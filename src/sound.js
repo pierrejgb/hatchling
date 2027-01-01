@@ -78,6 +78,7 @@ function tone(f0, f1, dur, vol = 0.12, type = 'sine', delay = 0, out = masterVol
 }
 
 const NOTE_PITCHES = [523, 587, 659, 784, 880, 1047];
+const TWINKLE = [523, 523, 784, 784, 880, 880, 784]; // "Twinkle, twinkle, little star"
 
 // Loudness: a sound in the meadow should reach the player about as loud as a hoot from the nest.
 export const sfx = {
@@ -109,6 +110,7 @@ export const sfx = {
     noise(0.13, 0.12, out, 0.27);
     tone(900, 420, 0.1, 0.06, 'triangle', 0.27, out);
   },
+  scrape: p => noise(0.24, 0.035, soundFrom(p)),
   rustle: (p, vol = 0.12) => noise(0.45, vol, soundFrom(p)),
   chirp: p => {
     const out = soundFrom(p);
@@ -167,6 +169,13 @@ export const sfx = {
     const f = NOTE_PITCHES[i % 6];
     tone(f, f, 0.7, 0.12);
     tone(f * 2, f * 2, 0.5, 0.04);
+  },
+
+  // the notes of a tune, one for each star. The last one lasts a little longer
+  twinkle: (i, last) => {
+    const f = TWINKLE[i % TWINKLE.length];
+    tone(f, f, last ? 1.5 : 0.7, 0.12);
+    tone(f * 2, f * 2, last ? 1.1 : 0.5, 0.04);
   },
   win: () => NOTE_PITCHES.forEach((f, i) => tone(f, f, 0.6, 0.1, 'sine', i * 0.11)),
 };

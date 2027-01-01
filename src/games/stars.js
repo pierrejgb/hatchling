@@ -1,22 +1,29 @@
-// Stars: the player hangs them in the room, and the owl catches them.
+// Stars: the player hangs them in the room, and the owl catches them. When it was chosen from the menu, every catch is a
+// note of a tune, and the stars become a constellation.
 
 import * as THREE from 'three';
-import { STARS, STARS_AGAIN } from '../settings.js';
+import { MENU_QUIET, STARS, STARS_AGAIN } from '../settings.js';
 import { game } from '../state.js';
 import { clamp, vec } from '../helpers.js';
 import { root } from '../scene.js';
 import { firstName } from '../owl/links.js';
 import { owl } from '../owl/state.js';
 import { burst, GOLD, starGeo, starMat } from '../world/sparks.js';
+import { addPoint, constellation, constellationMiddle, ENDING_SECONDS } from '../world/constellation.js';
 import { headPos } from '../input/hands.js';
 import { sfx } from '../sound.js';
 import { showPointer } from '../input/pointers.js';
 import { caption } from '../caption.js';
+import { menu } from '../menu/state.js';
 import { addStamp } from '../menu/menu.js';
 import { finishGame } from './play.js';
 import { startHide } from './hide-and-seek.js';
 
 export function playStars({ dt, hs, clicked, touch, ctrl }) {
+  if (constellation.ending) {
+    admireStars(dt);
+    return;
+  }
   const goal = game.grown ? STARS_AGAIN : STARS;
   const how = touch
     ? 'Tap open space'
@@ -40,15 +47,32 @@ export function playStars({ dt, hs, clicked, touch, ctrl }) {
     s.m.scale.setScalar(Math.min(1, s.t * 4));
     s.m.rotation.y = game.clock * 2;
   }
-  catchStars();
+  catchStars(goal);
   if (game.caught >= goal) {
     addStamp('stars');
     if (game.grown) {
-      finishGame('Every star!', firstName() + ' caught them all.');
+      constellation.ending = dt;
     } else {
       startHide();
     }
   }
+}
+
+// The last note still sounds while all of the constellation lights up, and the owl looks at it from its nest. No fanfare:
+// that would cut off the tune
+function admireStars(dt) {
+  constellation.ending += dt;
+  const words = ['Every star!', firstName() + ' caught them all.'];
+  caption(...words, 5);
+  owl.target.set(0, 0, 0);
+  if (!owl.flying) {
+    const middle = constellationMiddle();
+    owl.cue.look = middle;
+    if (Math.hypot(middle.x, middle.z) > 0.3) owl.cue.face = middle;
+  }
+  if (constellation.ending < ENDING_SECONDS) return;
+  finishGame(...words, true);
+  menu.later = Math.max(3, MENU_QUIET - ENDING_SECONDS); // looking at it was quiet time too
 }
 
 // where this hand would hang one, or null
@@ -69,13 +93,18 @@ function hangStar(p) {
 }
 
 // the owl flies to the oldest one
-function catchStars() {
+function catchStars(goal) {
   if (game.stars[0]) {
     const p = game.stars[0].m.position;
     owl.target.copy(p).add(vec(0, -0.08, 0));
     if (owl.pos.distanceTo(owl.target) < 0.07 && game.stars[0].t > 0.3) {
       burst(p, 22, GOLD);
-      sfx.chime(game.caught);
+      if (game.grown) {
+        sfx.twinkle(game.caught, game.caught === goal - 1);
+        addPoint(p);
+      } else {
+        sfx.chime(game.caught);
+      }
       root.remove(game.stars.shift().m);
       game.caught++;
     }

@@ -40,7 +40,7 @@ h1,#live{position:absolute;margin:0;width:1px;height:1px;overflow:hidden;clip-pa
 .pic #acts{position:absolute;left:0;top:0;width:100%;height:var(--tall);display:block;overflow:clip}
 .pic #acts button,.pic #acts button:hover{background:none}.pic #acts button{position:absolute;box-sizing:border-box;min-height:0;margin:0;padding:0;transform:translate(-50%,-50%);pointer-events:none;border:0;border-radius:14px;background:none;color:#fff}
 .pic #acts .round,.pic #acts .spot{border-radius:50%}
-.pic #acts span{position:absolute;left:50%;top:calc(100% + 12px);transform:translateX(-50%);white-space:nowrap;padding:6px 12px;border-radius:10px;background:#181c32;font-size:1rem;opacity:0}.pic #acts .round span{top:50%;transform:translate(-50%,-50%)}
+.pic #acts span{position:absolute;left:calc(50% + var(--shift,0px));top:calc(100% + 12px);transform:translateX(-50%);white-space:nowrap;padding:6px 12px;border-radius:10px;background:#181c32;font-size:1rem;opacity:0}.pic #acts .above span{top:auto;bottom:calc(100% + 12px)}.pic #acts .round span{top:50%;transform:translate(-50%,-50%)}
 .pic #acts button:focus-visible{z-index:2;outline:4px solid #fff;outline-offset:2px;box-shadow:0 0 0 9px #232843}.pic #acts button:focus-visible span{opacity:1}.pic #acts .worded span,.pic #acts.bare button:not(.sign) span{opacity:0!important}
 .pic #acts small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .pic #acts .sign{pointer-events:auto;min-height:44px;width:max-content;max-width:17rem;padding:8px 16px;border:3px solid #8a5a35;border-radius:12px;background:#fff4dc;color:#3a2618;font-size:1.05rem}.pic #acts .sign span{position:static;transform:none;white-space:normal;padding:0;background:none;opacity:1}

@@ -1,7 +1,7 @@
 // The night hunt: a round window opens onto a meadow at night. Something rustles in the grass, the player points at it,
 // and the owl catches it. The phases are in night-hunt-phases.js, the meadow itself is in world/meadow.js.
 
-import { HUNTS } from '../settings.js';
+import { HUNTS, MENU_QUIET } from '../settings.js';
 import { game, page } from '../state.js';
 import { pick, shuffled, vec } from '../helpers.js';
 import { renderer, root } from '../scene.js';
@@ -127,7 +127,7 @@ export function endHunt() {
   }
   game.activity = null;
   game.activityTime = 0;
-  menu.later = game.nextActivity || menu.later < 0 ? 0 : 3;
+  menu.later = game.nextActivity || menu.later < 0 ? 0 : MENU_QUIET;
 }
 
 export function nextPrey() {

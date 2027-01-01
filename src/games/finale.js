@@ -1,5 +1,6 @@
 // The owl has grown up: it flies a victory loop, and from then on it lives in the nest, between games.
 
+import { MENU_QUIET } from '../settings.js';
 import { game } from '../state.js';
 import { rand, vec } from '../helpers.js';
 import { firstName } from '../owl/links.js';
@@ -8,7 +9,7 @@ import { burst, GOLD } from '../world/sparks.js';
 import { hats } from '../world/hats.js';
 import { toy } from '../world/toy-mouse.js';
 import { menu, SIGN_AT } from '../menu/state.js';
-import { headPos } from '../input/hands.js';
+import { gapTo, hands, headPos } from '../input/hands.js';
 import { sfx } from '../sound.js';
 import { doneButton } from '../menu/done-sign.js';
 import { hatIsOut, wearingSpot } from '../input/reach.js';
@@ -16,6 +17,7 @@ import { perchOn, stillOffered } from '../input/palm.js';
 import { buttonPushed } from '../input/press.js';
 import { caption } from '../caption.js';
 import { openMenu } from '../menu/menu.js';
+import { inNest } from '../owl/attention.js';
 import { beginGame, canPutAway, putAway } from './play.js';
 import { guide } from './guide.js';
 import { becomeGrown } from './first-playthrough.js';
@@ -24,6 +26,7 @@ import { bendRoute } from './fetch.js';
 import { freePlay } from './free-play.js';
 import { hunt, playNightHunt } from './night-hunt.js';
 import { warmUpGraphics } from './night-scene.js';
+import { moves, visitorIsHere } from './owl-moves.js';
 import { usingButtons } from '../page/speech.js';
 
 export function finale(frame) {
@@ -47,7 +50,7 @@ function flyVictoryLoop(dt) {
 
 function betweenGames(frame) {
   const { dt, hs, touch, ctrl, how } = frame;
-  if (!game.grown) becomeGrown(24);
+  if (!game.grown) becomeGrown(3 * MENU_QUIET);
   if (game.nextActivity) {
     beginGame(game.nextActivity);
     return;
@@ -66,15 +69,38 @@ function betweenGames(frame) {
   }
   const bored = game.idle > 20 && game.activity;
   showNews(now, dt);
-  if (menu.later && !game.trial && !usingButtons() && !now && !owl.petTo && !carried && pal !== 'call') {
-    menu.later = Math.max(0, menu.later - dt);
-    if (!menu.later) {
-      openMenu();
-      return;
-    }
+  if (menu.later && !game.trial && !usingButtons() && waitedLongEnough(dt, pal, now)) {
+    openMenu();
+    return;
   }
   sayWhatHappens({ pal, now, carried, bored, hs, touch, ctrl, how, first: firstName() });
   if (!pal && !bored && !now && game.activityTime > 1.5 && !hs.some(h => h.target)) showWhatToTry();
+}
+
+// Time with the owl comes first: on a hand, being petted, with the ladybug, busy with itself, or asleep. So the menu only
+// opens by itself once nothing has happened for a while.
+function waitedLongEnough(dt, pal, now) {
+  if (pal || !isLeftAlone()) {
+    menu.later = Math.max(menu.later, MENU_QUIET);
+    return false;
+  }
+
+  // a hat that was just earned is talked about first
+  menu.later = Math.max(now ? 1.5 : 0, menu.later - dt);
+  return !menu.later;
+}
+
+function isLeftAlone() {
+  const middle = owl.pos.clone().add(vec(0, 0.09 * owl.size, 0));
+  return (
+    inNest() &&
+    !owl.flying &&
+    !owl.petTo &&
+    !moves.now &&
+    !moves.asleep &&
+    !visitorIsHere() &&
+    !hands.some(h => h.active && (h.down || (!h.flat && h.park < 3 && gapTo(h, middle) < 0.22)))
+  );
 }
 
 // the owl waits, on the player's hand or in its nest

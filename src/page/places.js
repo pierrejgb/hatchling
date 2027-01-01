@@ -152,6 +152,17 @@ export const thingAt = e => {
   );
 };
 
+// The label of the button with the focus: under its outline, or above it where the picture ends, and never past the sides
+function placeLabel(b, q) {
+  const label = b.firstChild;
+  const half = label.offsetWidth / 2 + 6;
+  const need = q.h / 2 + 12 + label.offsetHeight + 4;
+  b.classList.toggle('above', !q.round && q.y + need > canvas.clientHeight && q.y > need);
+  const x = half * 2 > canvas.clientWidth ? canvas.clientWidth / 2 : clamp(q.x, half, canvas.clientWidth - half);
+  const shift = Math.round(x - q.x) + 'px';
+  if (b.style.getPropertyValue('--shift') !== shift) b.style.setProperty('--shift', shift);
+}
+
 // over the things in the picture
 export function placeButtons() {
   if (!page.pic) return;
@@ -173,15 +184,17 @@ export function placeButtons() {
       }
     }
     const to = [q.x, q.y, q.sign ? 0 : q.w, q.sign ? 0 : q.h].map(Math.round).join(' ');
-    if (b.dataset.at === to) continue;
-    b.dataset.at = to;
-    b.className = q.sign ? 'sign' : q.window ? 'spot' : q.round ? 'round' : q.b ? 'worded' : '';
-    const [x, y, w, h] = to.split(' ');
-    Object.assign(b.style, {
-      left: x + 'px',
-      top: y + 'px',
-      width: q.sign ? '' : w + 'px',
-      height: q.sign ? '' : h + 'px',
-    });
+    if (b.dataset.at !== to) {
+      b.dataset.at = to;
+      b.className = q.sign ? 'sign' : q.window ? 'spot' : q.round ? 'round' : q.b ? 'worded' : '';
+      const [x, y, w, h] = to.split(' ');
+      Object.assign(b.style, {
+        left: x + 'px',
+        top: y + 'px',
+        width: q.sign ? '' : w + 'px',
+        height: q.sign ? '' : h + 'px',
+      });
+    }
+    if (!q.sign && !q.b && b === document.activeElement) placeLabel(b, q);
   }
 }

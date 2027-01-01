@@ -13,16 +13,19 @@ export const FOUND_PERCH_SECONDS = 1.5; // time on the hand after each find
 export const HIDDEN_SECONDS = 6; // how long it only hoots before it peeks out
 export const HINT_SECONDS = 6; // wait before sparkles show the way
 // The same two games when they are chosen from the menu
-export const STARS_AGAIN = 8;
+export const STARS_AGAIN = 7; // one for each note of the tune, see TWINKLE in sound.js
 export const HIDES_AGAIN = 5;
 export const CALL_SECONDS = 10; // how long the owl looks out for a hand after the bell
 export const HUNTS = 3; // catches in the night hunt (1 to 4)
 export const COPIES = 5; // rounds of Copycat: the last one has this many moves
 export const FETCHES = 2; // how many times the owl brings the toy mouse before it earns its graduation cap
+// Seconds in which nothing happens, before the menu opens by itself
+export const MENU_QUIET = 8;
 // What the grown owl does by itself between games, in seconds. Each has a shortest and a longest time
 export const FIRST_MOVE = [12, 20]; // of quiet before the first one
 export const NEXT_MOVE = [30, 60]; // from one to the next
 export const SLEEP_SECONDS = 60; // of quiet before it falls asleep
+export const STARE_SECONDS = 15; // on the same sign of the open menu, until that counts as quiet too
 // Meters from the player to the nest
 export const REACH_NEAR = 0.44; // short or seated players
 export const REACH_FAR = 0.55; // tall standing players

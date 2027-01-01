@@ -60,7 +60,7 @@ export function openMenu() {
 }
 
 function turnMenuTo(page) {
-  Object.assign(menu, { page, t: 0, over: null, next: null, steady: 0, rest: 0, hush: 0, parked: 0.4 });
+  Object.assign(menu, { page, t: 0, over: null, next: null, steady: 0, rest: 0, stare: 0, hush: 0, parked: 0.4 });
   keepSign.title = 'Keep ' + firstName();
   [...signs, sureSign, keepSign, menuSign].forEach(b => {
     b.wait = 0.55;
@@ -71,7 +71,7 @@ function turnMenuTo(page) {
 }
 
 export function closeMenu() {
-  Object.assign(menu, { open: false, over: null, tell: null, news: null });
+  Object.assign(menu, { open: false, over: null, tell: null, news: null, later: 0 });
   menuSign.wait = 0.6;
   menuSign.ahead.clear();
   game.idle = game.activityTime = 0;
@@ -109,7 +109,7 @@ export function browseMenu(dt, hs, touch) {
   const { hit, aimed } = watchSigns(dt, hs, sureNow);
   if (!menuSign.hot && !hs.some(h => h.done)) menu.parked = Math.max(0, menu.parked - dt);
   lookIntoSign(aimed === menuSign && menu.parked ? null : aimed, dt);
-  if (hs.some(h => h.down)) menu.rest = 0;
+  if (hs.some(h => h.down)) menu.rest = menu.stare = 0;
   tellNews(dt);
   sayMenu({ away, hs, touch });
   const fresh = [...stamps].find(x => !menu.inked.has(x)); // new stamps are pressed onto the signs one by one
@@ -164,6 +164,7 @@ function lookIntoSign(aimed, dt) {
     if (aimed) sfx.tick();
   }
   menu.rest = menu.over || menu.u < 1 ? 0 : menu.rest + dt;
+  menu.stare = menu.over && menu.over === was ? menu.stare + dt : 0;
 
   // The worm lets the player look at other signs in peace. The focus is always on some button, so there only moving it
   // counts
