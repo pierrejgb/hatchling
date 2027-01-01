@@ -12,16 +12,17 @@ import { BELL_AT, bellCall } from '../menu/state.js';
 import { gapTo, hands, hasBareHands, headPos } from '../input/hands.js';
 import { sfx } from '../sound.js';
 import { bell, chimeBell } from '../menu/bell.js';
-import { pilot, pilotOff } from '../input/pilot.js';
 import { showPointer } from '../input/pointers.js';
-import { nearestHand, PATIENCE, perchOn } from '../input/palm.js';
+import { pilot, pilotOff } from '../input/pilot.js';
+import { nearestHand, PATIENCE } from '../input/palm.js';
 import { bellRung, nearBell } from '../input/press.js';
 import { caption } from '../caption.js';
 import { enjoyPetting, inNest, noticePlayer } from '../owl/attention.js';
-import { holdHand } from '../page/jobs.js';
+import { sitOn, sitsOn } from '../owl/on-hand.js';
 import { setStage } from './play.js';
 import { guide, guideToTwig } from './guide.js';
 import { watchBuddy, watchForPetting } from './free-play.js';
+import { holdHand } from '../page/jobs.js';
 
 export const landing = {
   phase: 'call', // call (it looks for a hand), meet (it is there, and has a name), or home (it flies back and grows)
@@ -94,12 +95,6 @@ function ringForTheFirstTime({ hs, touch }, rings) {
   }
 }
 
-// It keeps some distance from the player's face, so it can sit a little off a hand held very close
-const hasLanded = h => {
-  const gap = owl.pos.distanceTo(h.seat);
-  return gap < 0.1 || (!owl.flying && gap < 0.25 && owl.pos.length() > 0.12 && owl.vel.length() < 0.05);
-};
-
 function callOwl({ dt, hs, touch }) {
   bellCall.age += dt;
   const h = nearestHand(
@@ -108,7 +103,7 @@ function callOwl({ dt, hs, touch }) {
     PATIENCE,
     bellCall.age,
   );
-  const landed = h && hasLanded(h);
+  const landed = h && sitsOn(h);
   if (landed) {
     caption('It trusts you!', 'Keep your hand steady.', 2);
   } else {
@@ -125,7 +120,7 @@ function callOwl({ dt, hs, touch }) {
     );
   }
   if (h) {
-    owl.target.copy(perchOn(h));
+    sitOn(h);
   } else {
     owl.target.set(0, 0, 0);
     guide(vec(0.16, 0.08, 0.16), 1.1);
@@ -205,7 +200,7 @@ function stayOnHand(middle, dt, petter) {
   if (!game.buddy && landing.regrip && !handIsComing()) holdHand(HAND_AT, handIsDone);
   if (!game.buddy && h.flat && handIsComing()) game.buddy = h;
   if (pilot.now?.pressed) landing.regrip = false;
-  if (game.buddy && !landing.regrip && (!h.flat || h.pinch)) owl.target.copy(perchOn(h));
+  if (game.buddy && !landing.regrip && (!h.flat || h.pinch)) sitOn(h);
 }
 
 export const handIsDone = () => game.stage !== 'perch' || landing.phase === 'home';

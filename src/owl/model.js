@@ -218,14 +218,27 @@ const EYE = 0.0152;
 // s: -1 the owl's right side, 1 its left
 export const eyePlace = s => ({ at: vec(s * 0.0205, 0.0205, 0.0388), turn: new THREE.Euler(-0.03, s * 0.22, 0) });
 
-// The parts of an eye stick through each other, and what you see is the line where they meet. Their rings of points
-// face forward and have many corners, so that line is a clean circle. The back is open: it is inside the head.
+// The parts of an eye stick through each other. Their rings of points face forward and have many corners, so the lines
+// where they meet are clean circles. The pupil and its gleam are a little smaller than they look: the last bit is painted
+// on what is behind them, with a soft edge (see paintSpot). The back is open: it is inside the head.
 const eyeBall = new THREE.SphereGeometry(1, 64, 18, 0, 2 * Math.PI, 0, 0.7 * Math.PI).rotateX(Math.PI / 2);
 
 [-1, 1].forEach(s => {
   makeEye(s);
   makeTuft(s);
 });
+
+// The same shape, measured from the middle of its painted spot. size: of the shape, out: which way the spot faces
+function aroundSpot(middle, size, out) {
+  const g = eyeBall.clone();
+  const turned = new THREE.Quaternion().setFromUnitVectors(out, vec(0, 0, 1));
+  const { position, uv } = g.attributes;
+  for (let i = 0; i < position.count; i++) {
+    const p = vec().fromBufferAttribute(position, i).multiply(size).sub(middle).applyQuaternion(turned);
+    uv.setXY(i, p.x, p.y);
+  }
+  return g;
+}
 
 // s: -1 the owl's right side, 1 its left
 function makeEye(s) {
@@ -236,16 +249,17 @@ function makeEye(s) {
       .add(middle)
       .toArray();
   const r = [turn.x, turn.y, turn.z];
-  const part = (m, p, sx, sz) => mesh(eyeBall, m, head, at(...p), [EYE * sx, EYE * sx, EYE * sz], r);
+  const part = (m, p, sx, sz, g = eyeBall) => mesh(g, m, head, at(...p), [EYE * sx, EYE * sx, EYE * sz], r);
   part(apricot, [0, 0, -0.05], 1.07, 0.44);
-  part(amber, [0, 0, 0], 1, 0.5);
-  part(pupilMat, [-s * 0.05, 0, 0.2], 0.74, 0.38);
+  part(amber, [0, 0, 0], 1, 0.5, aroundSpot(vec(-s * 0.05, 0, 0), vec(1, 1, 0.5), vec(0, 0, 1)));
 
   // one gleam, on the same side in both eyes. It lies flat on the pupil, so both look equally round
   const x = 0.27 - s * 0.065;
   const y = 0.3;
-  const z = 0.38 * Math.sqrt(1 - (x * x + y * y) / 0.74 ** 2);
-  const out = vec(x / 0.74 ** 2, y / 0.74 ** 2, z / 0.38 ** 2).normalize();
+  const wide = 0.72;
+  const z = 0.38 * Math.sqrt(1 - (x * x + y * y) / wide ** 2);
+  const out = vec(x / wide ** 2, y / wide ** 2, z / 0.38 ** 2).normalize();
+  part(pupilMat, [-s * 0.05, 0, 0.2], wide, 0.38, aroundSpot(vec(x, y, z), vec(wide, wide, 0.38), out));
   const flat = new THREE.Euler().setFromQuaternion(
     new THREE.Quaternion().setFromEuler(turn).multiply(new THREE.Quaternion().setFromUnitVectors(vec(0, 0, 1), out)),
   );
@@ -254,7 +268,7 @@ function makeEye(s) {
     white,
     head,
     at(x - s * 0.05, y, 0.2 + z),
-    [EYE * 0.19, EYE * 0.19, EYE * 0.035],
+    [EYE * 0.18, EYE * 0.18, EYE * 0.035],
     [flat.x, flat.y, flat.z],
   );
   const face = new THREE.Group();

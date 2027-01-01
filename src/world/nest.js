@@ -5,6 +5,7 @@ import { pick, rand } from '../helpers.js';
 import { root } from '../scene.js';
 import { ball, fuse, mat, mesh } from '../shapes.js';
 import { grain, ridged, roll, tile } from './textures.js';
+import { softShade } from './shades.js';
 
 export const stump = new THREE.Group();
 root.add(stump);
@@ -76,11 +77,16 @@ mesh(
     twigs.setColorAt(i, c.set(pick([0x8a6242, 0xa67c52, 0x73503a, 0xc29a68])));
   }
   stump.add(twigs);
-  mesh(ball, mat(0x73503a), stumpTop, [0, -0.035, 0], [0.075, 0.018, 0.075]);
+  mesh(ball, mat(0x73503a), stumpTop, [0, -0.035, 0], [0.075, 0.0235, 0.075]);
   fuse(stumpTop);
 }
 
+// on the floor of the room, around the roots
+const ground = softShade(stump, 0.62);
+ground.scale.set(0.4, 1, 0.4);
+
 export function setStumpHeight(h) {
+  ground.position.y = 0.003 - h;
   trunk.scale.y = Math.max(0.1, h - 0.058);
   trunk.position.y = -0.058 - trunk.scale.y / 2;
 }

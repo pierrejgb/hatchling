@@ -52,7 +52,12 @@ export const hands = [0, 1, 2, 3, 4].map(i => ({
   turned: 0, // seconds turned over
   cup: false, // held out for the owl: open, with the palm up
   lax: false, // held out in another way, which counts after some waiting
-  seat: vec(), // where the owl sits on it
+  seat: vec(), // where it is held out to the owl: the palm, or what it holds
+  top: vec(), // where the owl's feet go, see footing.js
+  rise: vec(), // how far that is from pos
+  rough: vec(), // the same, with the tremble of the reading
+  rush: 0, // how fast that moves
+  reseen: false, // true only in the frame in which it comes back from somewhere out of sight
   wrist: vec(),
   sure: 0, // seconds of believable readings in a row
   same: 0, // seconds without any movement at all

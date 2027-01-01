@@ -14,8 +14,9 @@ import { intoRoom, nightWindow, PERCH_AT, toWindowSpace, WINDOW_RADIUS, windowVi
 import { grassMark } from '../world/meadow.js';
 import { sayDone } from '../menu/done-sign.js';
 import { showPointer } from '../input/pointers.js';
-import { nearestHand, perchOn } from '../input/palm.js';
+import { nearestHand } from '../input/palm.js';
 import { caption } from '../caption.js';
+import { sitOn, sitsOn } from '../owl/on-hand.js';
 import { guide, pulseOf } from './guide.js';
 import { endHunt, hunt, nextPrey, setHuntPhase } from './night-hunt.js';
 import { rustlingSpot } from '../page/words.js';
@@ -26,7 +27,7 @@ export const HUNT_PHASES = { open, listen, fly, catch: catchPrey, back: bringBac
 // the owl sits on the player's hand, or on the branch at the window
 function rest() {
   if (hunt.hand) {
-    owl.target.copy(perchOn(hunt.hand));
+    sitOn(hunt.hand);
   } else {
     owl.target.copy(intoRoom(PERCH_AT.clone()));
   }
@@ -201,7 +202,7 @@ function bringBack({ dt, hs, touch }) {
       1.1,
     );
   }
-  const landed = !hunt.ride && owl.pos.distanceTo(owl.target) < (owl.flying ? 0.06 : 0.2);
+  const landed = !hunt.ride && (h ? sitsOn(h) : owl.pos.distanceTo(owl.target) < (owl.flying ? 0.06 : 0.2));
   hunt.held = landed && (h || touch || hunt.t > 11) ? hunt.held + dt : 0;
   if (hunt.held > 0.5) setHuntPhase('eat');
 }

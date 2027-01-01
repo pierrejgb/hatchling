@@ -110,7 +110,6 @@ export const sfx = {
     noise(0.13, 0.12, out, 0.27);
     tone(900, 420, 0.1, 0.06, 'triangle', 0.27, out);
   },
-  scrape: p => noise(0.24, 0.035, soundFrom(p)),
   rustle: (p, vol = 0.12) => noise(0.45, vol, soundFrom(p)),
   chirp: p => {
     const out = soundFrom(p);

@@ -10,6 +10,7 @@ import { hands, headWorld, yawOf } from '../input/hands.js';
 import { panel, panelAt, panelHome } from '../panel.js';
 import { jointSeen } from '../input/believable.js';
 import { controllers } from '../input/controllers.js';
+import { aboard } from '../owl/on-hand.js';
 import { placeNest, placeStand } from './place-nest.js';
 
 // A reset gives the room a new middle and a new "straight ahead". The nest keeps its place in the old room, which can
@@ -84,12 +85,16 @@ function bringNest(now) {
   const along = p => root.worldToLocal(inNewRoom(p.applyMatrix4(old)));
   if (perch) {
     along(owl.pos);
+    along(aboard.at);
     aroundUp(owl.vel, way + turn - root.rotation.y);
   }
   hands.forEach(h => {
     inNewRoom(h.raw);
     along(h.last);
     along(h.anchor);
+    along(h.top);
+    along(h.rough);
+    aroundUp(h.rise, way + turn - root.rotation.y);
     h.speeds.length = 0;
   });
   game.satHeight += height - root.position.y;

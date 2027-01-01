@@ -29,6 +29,7 @@ import './src/shapes.js';
 
 // What there is to see: these files build it while they load
 import './src/world/textures.js';
+import './src/world/shades.js';
 import './src/world/nest.js';
 import './src/world/egg.js';
 import './src/world/egg-cracks.js';
@@ -86,6 +87,7 @@ import './src/input/controllers.js';
 import { pilot } from './src/input/pilot.js';
 import { finger, liftMouse } from './src/input/mouse.js';
 import './src/input/palm.js';
+import './src/input/footing.js';
 import { readInput } from './src/input/read.js';
 import './src/input/press.js';
 import './src/input/in-the-way.js';
@@ -93,7 +95,9 @@ import './src/input/in-the-way.js';
 // How things move, and what they say
 import { movePanel } from './src/caption.js';
 import './src/owl/attention.js';
+import './src/owl/on-hand.js';
 import { animateOwl } from './src/owl/motion.js';
+import { animateShadows } from './src/owl/shadows.js';
 import './src/menu/menu-words.js';
 import './src/menu/menu.js';
 import { animateMenu } from './src/menu/animate.js';
@@ -171,6 +175,7 @@ const stepGame = dt => {
   animateMoves(dt);
   animateOwl(dt);
   animateNest(dt);
+  animateShadows(dt);
   animateTrees(dt);
   animateHats(dt);
   animateMenu(dt);

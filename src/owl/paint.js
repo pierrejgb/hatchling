@@ -8,10 +8,47 @@ import { mat, recolored } from '../shapes.js';
 export const apricot = mat(0xf0a052, { roughness: 0.6 });
 export const black = mat(0x17151f, { roughness: 0.15 });
 
-// matte, so no reflection sits next to the gleam
-export const pupilMat = mat(0x17151f);
+// matte, so no reflection sits next to the gleam. Its own material, or its paint would be lost (see fuse)
+export const pupilMat = recolored(0x17151f);
+
+// Paints a round spot on a shape. Where two shapes cut through each other, a headset shows their edge with small steps.
+// The edge of a painted spot is as soft as one dot of the picture, from near and from far. Its middle is where the uv of
+// the shape is 0. light: how much it shines by itself
+function paintSpot(m, size, color, light) {
+  m.customProgramCacheKey = () => `spot ${size} ${color}`;
+  m.onBeforeCompile = s => {
+    s.vertexShader =
+      'varying vec2 vSpot;\n' +
+      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vSpot = uv;');
+    s.fragmentShader =
+      'varying vec2 vSpot;\n' +
+      s.fragmentShader
+        .replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+      float away = length(vSpot) - ${size.toFixed(4)};
+      float soft = max(0.75 * fwidth(away), 0.0001);
+      float spot = 1.0 - smoothstep(-soft, soft, away);
+      const vec3 spotColor = vec3(${new THREE.Color(color).toArray().map(c => c.toFixed(5))});
+      diffuseColor.rgb = mix(diffuseColor.rgb, spotColor * ${(1 - light).toFixed(1)}, spot);
+      totalEmissiveRadiance = mix(totalEmissiveRadiance, spotColor * ${light.toFixed(1)}, spot);`,
+        )
+        .replace(
+          '#include <aomap_fragment>',
+          `#include <aomap_fragment>
+      reflectedLight.directSpecular *= 1.0 - spot;
+      reflectedLight.indirectSpecular *= 1.0 - spot;`,
+        );
+  };
+}
 export const lidMat = recolored(0xffffff);
 export const amber = mat(0xffc13b, { roughness: 0.3, emissive: 0xff9d00, emissiveIntensity: 0.25 });
+
+// in parts of the eye's radius: see makeEye
+const PUPIL = 0.653;
+const GLEAM = 0.195;
+paintSpot(amber, PUPIL, 0x17151f, 0);
+paintSpot(pupilMat, GLEAM, 0xffffff, 1);
 export const white = new THREE.MeshBasicMaterial({ color: 0xffffff });
 export const plumage = mat(0xffffff, { vertexColors: true });
 // Paint is mixed from six numbers: a fixed red, green and blue, plus how much of the owl's dark, main and light color

@@ -7,7 +7,8 @@ import { clamp, fixedDice, smooth, vec } from '../helpers.js';
 import { root } from '../scene.js';
 import { bead, fuse, mat, mesh } from '../shapes.js';
 import { butter, cloth, leafGreen, petal } from './hats.js';
-import { nest } from './nest-catalog.js';
+import { nest, NEST_LAYERS } from './nest-catalog.js';
+import { shadeBumps } from './shades.js';
 import { blade, bloom, feather, forkedTwig, leaf, lieDown, onCircle, put, stalk, strip } from './nest-shapes.js';
 import { MAPLE_RED, mapleLeaf, mossBloom, mossCushion } from './moss-and-maple.js';
 
@@ -316,6 +317,7 @@ for (const id in BUILDERS) {
   nestLayerRoot.add(g);
   b.make(g);
   fuse(g);
+  if (NEST_LAYERS.find(l => l.id === 'bedding').materials.some(m => m.id === id)) shadeBumps(g);
   const tip = b.tip ? new THREE.Group() : null;
   if (tip) {
     b.tip(tip);

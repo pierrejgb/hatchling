@@ -1,6 +1,7 @@
 // How the owl moves.
 
 import * as THREE from 'three';
+import { FACE_FLYING, FACE_SITTING } from '../settings.js';
 import { game } from '../state.js';
 import { clamp, rand, smooth, vec, wrapAngle } from '../helpers.js';
 import { renderer } from '../scene.js';
@@ -13,6 +14,7 @@ import { offers } from '../world/nest-offers.js';
 import { menu } from '../menu/state.js';
 import { headPos } from '../input/hands.js';
 import { inNest, wayToPlayer } from './attention.js';
+import { aboard, balance, rideAlong } from './on-hand.js';
 import { hunt } from '../games/night-hunt.js';
 
 export const DANCE_SECONDS = 2.4; // seconds the owl twirls when it gets its favorite hat
@@ -22,8 +24,10 @@ export function animateOwl(dt) {
   const k = 1 - Math.exp(-4 * dt);
   owl.size += (owl.sizeTo - owl.size) * k;
   owl.grow += (owl.growTo - owl.grow) * k;
-  flyOwl(dt);
+  if (hunt.ride) aboard.next = null; // that path comes first
+  if (!rideAlong(dt)) flyOwl(dt);
   keepClear(dt);
+  owl.cue.wings = Math.max(owl.cue.wings, 0.5 * balance());
   for (const id in owl.pose) owl.pose[id] += (owl.cue[id] - owl.pose[id]) * (1 - Math.exp(-14 * dt));
   const speed = owl.vel.length();
   owl.flying = owl.flying ? speed > 0.06 : speed > 0.16;
@@ -40,7 +44,7 @@ export function animateOwl(dt) {
   tufts.forEach(t => t.scale.setScalar(0.45 + owl.grow * 0.55));
   tail.scale.setScalar(0.7 + owl.grow * 0.3);
   feet.forEach(f => {
-    f.rotation.x = owl.flying ? 0.9 : 0;
+    f.rotation.x = owl.flying ? 0.9 : 0.6 * aboard.grip;
   });
   moveHead(dt);
   moveFace(dt);
@@ -82,9 +86,14 @@ function keepClear(dt) {
   // Comfort: never fly into the player's face. In the nest it stays put, so players can lean in for a closer look.
   const away = headAt().sub(headPos);
   const d = away.length();
-  if (renderer.xr.isPresenting && !inNest() && d < 0.32 && d > 0.001) {
+  if (!renderer.xr.isPresenting || inNest() || d < 0.001) return;
+
+  // On a hand the player decides how close it comes, so there it may come closer
+  if (aboard.on) {
+    if (d < FACE_SITTING) owl.pos.addScaledVector(away, FACE_SITTING / d - 1);
+  } else if (d < FACE_FLYING + 0.02) {
     away.divideScalar(d);
-    if (d < 0.3) owl.pos.addScaledVector(away, (0.3 - d) * Math.min(1, dt * 10));
+    if (d < FACE_FLYING) owl.pos.addScaledVector(away, (FACE_FLYING - d) * Math.min(1, dt * 10));
 
     // stop pressing closer, so it settles on a hand held near the face
     owl.vel.addScaledVector(away, Math.max(0, -owl.vel.dot(away)));
@@ -128,7 +137,7 @@ function turnBody(speed, k, dt) {
 }
 
 function moveWings(dt) {
-  owl.fan += ((owl.flying ? 1 : owl.hop * 0.7) - owl.fan) * (1 - Math.exp(-9 * dt));
+  owl.fan += ((owl.flying ? 1 : Math.max(owl.hop, balance()) * 0.7) - owl.fan) * (1 - Math.exp(-9 * dt));
   wings.forEach((w, i) => {
     const s = i ? 1 : -1;
     const a = owl.flying

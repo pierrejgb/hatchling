@@ -212,7 +212,7 @@ export function animateToy(dt) {
   if (toyShade.visible) {
     toyShade.position.copy(toy.to);
     toyShade.position.y -= 0.0155;
-    toyShade.scale.setScalar(toy.mode === 'air' ? 0.3 + 0.7 * Math.min(1, toy.t / toy.time) : 1);
+    toyShade.scale.setScalar(0.046 * (toy.mode === 'air' ? 0.3 + 0.7 * Math.min(1, toy.t / toy.time) : 1));
   }
   if (toy.mode === 'beak') {
     dangleToy(dt);

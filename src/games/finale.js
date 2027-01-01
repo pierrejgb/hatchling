@@ -13,11 +13,12 @@ import { gapTo, hands, headPos } from '../input/hands.js';
 import { sfx } from '../sound.js';
 import { doneButton } from '../menu/done-sign.js';
 import { hatIsOut, wearingSpot } from '../input/reach.js';
-import { perchOn, stillOffered } from '../input/palm.js';
+import { stillOffered } from '../input/palm.js';
 import { buttonPushed } from '../input/press.js';
 import { caption } from '../caption.js';
-import { openMenu } from '../menu/menu.js';
 import { inNest } from '../owl/attention.js';
+import { sitOn } from '../owl/on-hand.js';
+import { openMenu } from '../menu/menu.js';
 import { beginGame, canPutAway, putAway } from './play.js';
 import { guide } from './guide.js';
 import { becomeGrown } from './first-playthrough.js';
@@ -118,7 +119,7 @@ function waitForMenu() {
   }
   owl.petTo = 0;
   if (game.buddy) {
-    owl.target.copy(perchOn(game.buddy));
+    sitOn(game.buddy);
   } else {
     owl.target.set(0, 0, 0);
   }

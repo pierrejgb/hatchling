@@ -26,6 +26,12 @@ export const FIRST_MOVE = [12, 20]; // of quiet before the first one
 export const NEXT_MOVE = [30, 60]; // from one to the next
 export const SLEEP_SECONDS = 60; // of quiet before it falls asleep
 export const STARE_SECONDS = 15; // on the same sign of the open menu, until that counts as quiet too
+// Meters: how the owl stands on a hand. Larger numbers lift it
+export const PALM = 0; // above the skin of an open hand
+export const FIST = { thick: 0.037, long: 0.047 }; // the size of a fist around a controller, from its middle
+export const FACE_FLYING = 0.3; // how close its head comes to the player's face
+export const FACE_SITTING = 0.2; // and on a hand, where the player decides
+export const FACE_TO_FACE = 0.31; // from here on it greets somebody who holds it close to look at it
 // Meters from the player to the nest
 export const REACH_NEAR = 0.44; // short or seated players
 export const REACH_FAR = 0.55; // tall standing players

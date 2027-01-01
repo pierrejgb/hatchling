@@ -5,9 +5,9 @@ import { game, page } from './state.js';
 import { vec } from './helpers.js';
 import { camera, renderer, root, scene, skyLight, sunLight } from './scene.js';
 import { egg } from './world/egg.js';
-import { beakGrip, dressOwl, lids, owlModel, smiles, tufts, wings } from './owl/model.js';
+import { beakGrip, dressOwl, feet, lids, owlModel, smiles, tufts, wings } from './owl/model.js';
 import { decode, encode, FAVORITES, newOwl, owlsMet, thisOwl } from './owl/links.js';
-import { mouthAt, owl } from './owl/state.js';
+import { headAt, mouthAt, owl } from './owl/state.js';
 import { hoppers } from './world/grasshoppers.js';
 import { ring } from './world/sparks.js';
 import { constellation } from './world/constellation.js';
@@ -40,6 +40,8 @@ import { lastCall } from './input/palm.js';
 import { bellRung } from './input/press.js';
 import { panelReading } from './caption.js';
 import { wayToPlayer } from './owl/attention.js';
+import { aboard, sitsOn } from './owl/on-hand.js';
+import { shades } from './owl/shadows.js';
 import { addStamp, closeMenu, openMenu } from './menu/menu.js';
 import { resumeGame } from './headset/leaving.js';
 import { pace, screenRate, setPace } from './headset/pace.js';
@@ -77,6 +79,10 @@ export function openToTests(stepGame) {
     placeMaterial,
     emptyNest,
     landing,
+    aboard,
+    sitsOn,
+    shades,
+    headAt,
     constellation,
     moves,
     beginMove,
@@ -195,6 +201,7 @@ export function openToTests(stepGame) {
     dressOwl,
     OWL_COLORS,
     wings,
+    toes: feet,
     tufts,
     lids,
     smiles,

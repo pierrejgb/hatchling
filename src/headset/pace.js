@@ -75,7 +75,12 @@ export function watchPace(gone, busy) {
   const { speed, late } = rating(pace.gaps, pace.rate);
   pace.share = late;
   pace.bad = late > 0.1 || speed < pace.rate * 0.9 ? pace.bad + 1 : 0;
-  if (readout) drawReadout(speed, pace.busy / pace.gaps.length);
+  if (readout) {
+    drawReadout(speed, pace.busy / pace.gaps.length);
+
+    // painting those letters takes time too, which isn't the game's
+    pace.wait = 0.05;
+  }
   pace.gaps = [];
   pace.busy = 0;
   if (!game.easyHeadset && pace.bad > 2 && pace.at < PACES.length - 1) setPace(pace.at + 1);

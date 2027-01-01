@@ -52,7 +52,9 @@ export function clippedMaterial(m) {
     const t = m.clone();
     clippedTwins.set(m, t);
     clippedTwins.set(t, t);
+    t.customProgramCacheKey = () => 'cut ' + m.customProgramCacheKey();
     t.onBeforeCompile = s => {
+      m.onBeforeCompile(s);
       Object.assign(s.uniforms, { pane: windowView.pane, opening: windowView.opening });
       s.vertexShader =
         'uniform mat4 pane; varying vec4 vPane;\n' +

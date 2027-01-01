@@ -24,6 +24,7 @@ import { controllers } from './controllers.js';
 import { flyPilot } from './pilot.js';
 import { finger, mouseAt, raycaster } from './mouse.js';
 import { angleOffView, readPalm } from './palm.js';
+import { findFistTop } from './footing.js';
 import { followReset } from '../headset/recenter.js';
 
 export function readInput(dt) {
@@ -100,6 +101,7 @@ function readHand(H, { c, g, h }, dt) {
     if (!H.active && H.src.hand && !game.pinchEvents) releaseButton(H, 'trigger');
     return;
   }
+  H.reseen = H.odd || game.clock - H.good > 0.12;
   H.odd = false;
   H.good = game.clock;
   H.active = true;
@@ -124,6 +126,7 @@ function readHand(H, { c, g, h }, dt) {
     H.tip.copy(H.points ? H.origin : H.pos);
   }
   readPalm(H, h.joints, apart, dt);
+  if (!H.src.hand) findFistTop(H, g);
 }
 
 // where it points, from where

@@ -14,8 +14,9 @@ import { sfx } from '../sound.js';
 import { plantTrees, rustle, trees } from '../world/trees.js';
 import { eyelids, eyelidState } from '../world/eyelids.js';
 import { panel } from '../panel.js';
-import { nearestHand, perchOn, stayOn } from '../input/palm.js';
+import { nearestHand, stayOn } from '../input/palm.js';
 import { bringPanel, caption } from '../caption.js';
+import { sitOn, sitsOn } from '../owl/on-hand.js';
 import { addStamp } from '../menu/menu.js';
 import { finishGame, setStage } from './play.js';
 import { guide, leadWithSparkles } from './guide.js';
@@ -204,10 +205,10 @@ function sayWhereToLook({ xr, rounds, dots }, late) {
 function found(round) {
   const { dt, hs, tree, k, peek, xr } = round;
   const h = nearestHand(hs, true, 6, seek.t);
-  const landed = h && owl.pos.distanceTo(h.seat) < 0.1;
+  const landed = h && sitsOn(h);
   sayFound(round, landed);
   if (h && seek.t > 0.8) {
-    owl.target.copy(perchOn(h));
+    sitOn(h);
   } else {
     owl.target
       .copy(peek)

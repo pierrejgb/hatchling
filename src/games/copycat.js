@@ -11,8 +11,9 @@ import { burst, GOLD } from '../world/sparks.js';
 import { menu } from '../menu/state.js';
 import { hands, hasBareHands, hasTrackedHands, headDir, headPos, MOUSE } from '../input/hands.js';
 import { sfx } from '../sound.js';
-import { nearestHand, perchOn, stayOn } from '../input/palm.js';
+import { nearestHand, stayOn } from '../input/palm.js';
 import { caption } from '../caption.js';
+import { sitOn, sitsOn } from '../owl/on-hand.js';
 import { addStamp } from '../menu/menu.js';
 import { finishGame, setStage } from './play.js';
 import { guide } from './guide.js';
@@ -277,7 +278,7 @@ function trick({ c }) {
 
 function perch({ dt, hs, touch, c }) {
   const h = nearestHand(hs, true, 6, c.t);
-  const landed = h && owl.pos.distanceTo(h.seat) < 0.1;
+  const landed = h && sitsOn(h);
   caption(
     'You did it!',
     landed
@@ -292,7 +293,7 @@ function perch({ dt, hs, touch, c }) {
     landed ? null : { id: 'hand' },
   );
   if (h) {
-    owl.target.copy(perchOn(h));
+    sitOn(h);
   } else {
     guide(vec(0.16, 0.08, 0.16), 1.1);
   }

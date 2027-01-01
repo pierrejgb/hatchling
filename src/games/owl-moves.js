@@ -1,19 +1,20 @@
-// Little things that the grown owl does by itself when nobody is doing anything: it shakes its feathers, preens, rubs
-// its beak on the nest, sneezes, straightens its nest, and falls asleep in the end. There is nothing to gain from them,
-// and nothing waits for them: whatever the player does ends them at once. The open menu is a part of the place where the
-// owl lives, so all of it goes on there too, as long as nobody is looking for a game.
+// Little things that the grown owl does by itself when nobody is doing anything: it shakes its feathers, preens, sneezes,
+// straightens its nest, and falls asleep in the end. On a hand, it greets somebody who brings it close to look at it.
+// There is nothing to gain from any of this, and nothing waits for it: whatever the player does ends it at once. The open
+// menu is a part of the place where the owl lives, so it goes on there too, as long as nobody is looking for a game.
 
-import { FIRST_MOVE, NEXT_MOVE, SLEEP_SECONDS, STARE_SECONDS } from '../settings.js';
+import { FACE_TO_FACE, FIRST_MOVE, NEXT_MOVE, SLEEP_SECONDS, STARE_SECONDS } from '../settings.js';
 import { game, page } from '../state.js';
-import { pick, rand, smooth, vec } from '../helpers.js';
-import { owl } from '../owl/state.js';
+import { pick, rand, smooth } from '../helpers.js';
+import { renderer } from '../scene.js';
+import { headAt, owl } from '../owl/state.js';
 import { hats } from '../world/hats.js';
 import { toy } from '../world/toy-mouse.js';
 import { nest } from '../world/nest-catalog.js';
 import { nestView, RIM_TIP, TRIM_AT } from '../world/nest-layers.js';
 import { bellCall, menu } from '../menu/state.js';
+import { gaze, hands, headPos } from '../input/hands.js';
 import { sfx } from '../sound.js';
-import { hands } from '../input/hands.js';
 import { inNest } from '../owl/attention.js';
 import { hunt } from './night-hunt.js';
 import { isQuiet, visitor } from './visitor.js';
@@ -30,17 +31,30 @@ export const moves = {
   asleep: false,
   awake: 9, // seconds since it woke up
   shaken: false, // it has shaken its feathers on this hand
+  close: 0, // seconds that it has been held close to the player's face
+  greeted: false, // it has greeted them, this time
   wobble: 9, // seconds since that made its hat wobble
   layer: null, // of the nest: what it straightens
   face: 0, // which way it was turned before that
 };
 
-const since = { sneeze: 0, fix: 0 }; // seconds of playing
+const since = { sneeze: 0, fix: 0, greet: 99 }; // seconds of playing
 
 export function forgetMoves() {
   stop();
-  Object.assign(moves, { where: null, quiet: 0, gap: 0, last: '', asleep: false, awake: 9, shaken: false, wobble: 9 });
-  Object.assign(since, { sneeze: 200, fix: 120 });
+  Object.assign(moves, {
+    where: null,
+    quiet: 0,
+    gap: 0,
+    last: '',
+    asleep: false,
+    awake: 9,
+    shaken: false,
+    close: 0,
+    greeted: false,
+    wobble: 9,
+  });
+  Object.assign(since, { sneeze: 200, fix: 120, greet: 99 });
 }
 
 // up and down again between two moments
@@ -51,9 +65,9 @@ const once = (at, dt) => moves.t >= at && moves.t - dt < at;
 const MOVES = {
   shake: { time: 1.9, often: 3, act: shakeFeathers },
   preen: { time: 3.6, often: 3, act: preen },
-  rub: { time: 3.4, often: 2, act: rubBeak },
   sneeze: { time: 2, often: 1, may: () => since.sneeze > 300, act: sneeze },
   fix: { time: 3, often: 2, may: () => since.fix > 180 && !!(nest.rim || nest.trim), act: straighten },
+  greet: { time: 3.6, often: 0, act: greet },
   yawn: { time: 2.3, often: 0, act: yawn },
   stretch: { time: 1.4, often: 0, act: stretch },
 };
@@ -86,27 +100,6 @@ function preen(t, dt) {
   if (once(1, dt) || once(1.8, dt)) sfx.rustle(owl.pos, 0.03);
 }
 
-// Birds clean their beak like this: it leans over the edge of the nest and wipes first one side, then the other
-const RUBS = [1, 1.55, 2.1];
-
-function rubBeak(t, dt) {
-  const cue = owl.cue;
-  const way = moves.face + moves.side * 0.55;
-  const at = vec(Math.sin(way) * 0.1, 0.02, Math.cos(way) * 0.1);
-  if (t < 2.9) cue.face = cue.look = at;
-  cue.step = 0.05 * hump(t, 0.3, 2.4, 0.4);
-  cue.bow = (nest.rim ? 0.9 : 1) * hump(t, 0.45, 2.45, 0.35);
-  const on = hump(t, 0.9, 2.45, 0.15);
-  const swing = Math.sin(((t - 0.85) / 0.55) * Math.PI) * on;
-  if (on > 0.01) {
-    cue.tilt = 0.5 * swing;
-    cue.turn = 0.4 * swing;
-  }
-  cue.doze = t > 0.9 && t < 2.6;
-  if (RUBS.some(x => once(x, dt))) sfx.scrape(at);
-  if (once(2.9, dt)) owl.face = moves.face;
-}
-
 function sneeze(t, dt) {
   const cue = owl.cue;
   cue.nod = t < 0.78 ? -0.32 * smooth(t, 0.1, 0.7) : t < 1.05 ? 0.38 : null;
@@ -129,6 +122,16 @@ function straighten(t, dt) {
   v.tilt = 0.7 * hump(t, 1, 1.35, 0.2);
   if (once(1.05, dt)) sfx.rustle(at, 0.05);
   if (once(2.5, dt)) owl.face = moves.face;
+}
+
+// Face to face: a slow blink, a soft warble and a tilt of the head
+function greet(t, dt) {
+  const cue = owl.cue;
+  cue.look = cue.face = headPos;
+  cue.doze = t > 0.35 && t < 1;
+  cue.tilt = moves.side * 0.27 * hump(t, 1.1, 2.9, 0.45);
+  cue.fluff = 0.35 * hump(t, 0.9, 2.6, 0.5);
+  if (once(1.2, dt)) sfx.fond();
 }
 
 function yawn(t, dt) {
@@ -209,7 +212,6 @@ function stop() {
     // it turns back, unless it has already turned to something else
     if (owl.cue.face === null) owl.face = moves.face;
   }
-  if (moves.now === 'rub' && owl.cue.face === null) owl.face = moves.face;
   moves.now = null;
 }
 
@@ -227,6 +229,7 @@ export function animateMoves(dt) {
     if (moves.asleep) wakeUp();
   }
   if (!game.buddy) moves.shaken = false;
+  noticeFace(dt);
   if (!where) return;
   moves.quiet += dt;
   if (moves.now) act(dt);
@@ -253,7 +256,11 @@ function act(dt) {
 function chooseMove() {
   const { where, quiet } = moves;
   if (where === 'hand') {
-    if (moves.shaken || game.sat < 6) return;
+    if (moves.close > 0.3 && !moves.greeted && since.greet > 20) {
+      moves.greeted = true;
+      beginMove('greet');
+    }
+    if (moves.now || moves.close || moves.shaken || game.sat < 6) return;
     moves.shaken = true;
     beginMove('shake');
   } else if (where !== 'bell' && quiet > SLEEP_SECONDS && !visitorIsHere()) {
@@ -263,6 +270,16 @@ function chooseMove() {
     const next = pick(list.flatMap(id => Array(MOVES[id].often).fill(id)));
     if (next) beginMove(next);
   }
+}
+
+// Is it held close to the player's face, and do they look at it? Only in the headset, where there is a face to come
+// close to. It has to be taken away again before it can greet them once more
+function noticeFace(dt) {
+  const to = headAt().sub(headPos);
+  const far = to.length();
+  const held = renderer.xr.isPresenting && game.sat > 1 && game.buddy && !game.buddy.flat;
+  if (!held || far > FACE_TO_FACE + 0.07) Object.assign(moves, { close: 0, greeted: false });
+  else if (far < FACE_TO_FACE && to.angleTo(gaze) < 0.7) moves.close += dt;
 }
 
 export const visitorIsHere = () => visitor.here || visitor.going > 0;

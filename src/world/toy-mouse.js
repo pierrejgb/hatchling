@@ -5,6 +5,7 @@ import { TOY_COLORS } from '../settings.js';
 import { vec } from '../helpers.js';
 import { root } from '../scene.js';
 import { ball, bead, fuse, mesh, recolored } from '../shapes.js';
+import { softShade } from './shades.js';
 import { black } from '../owl/paint.js';
 import { thisOwl } from '../owl/links.js';
 import { cloth, coral } from './hats.js';
@@ -38,14 +39,7 @@ export const TAIL = 0.054;
 const toyMain = recolored(0xffffff);
 const toyTrim = recolored(0xffffff);
 
-export const toyShade = mesh(
-  new THREE.CircleGeometry(0.035, 24),
-  new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false }),
-  root,
-  [0, 0, 0],
-  [1, 1, 1],
-  [-Math.PI / 2, 0, 0],
-);
+export const toyShade = softShade(root, 0.55);
 
 {
   // +z is its nose

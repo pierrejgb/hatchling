@@ -11,13 +11,14 @@ import { gapTo, hands, headPos, isController } from '../input/hands.js';
 import { sfx } from '../sound.js';
 import { menuSign } from '../menu/sign-tree.js';
 import { aimsAtThing, isCarrying, nearThing, nearToy } from '../input/reach.js';
-import { holdsOwl, mayCallOwl, noteCall, perchOn, stillOffered } from '../input/palm.js';
+import { holdsOwl, mayCallOwl, noteCall, stillOffered } from '../input/palm.js';
 import { bellRung, inButtonZone, nearBell } from '../input/press.js';
 import { enjoyPetting, inNest, noticePlayer } from '../owl/attention.js';
+import { sitOn, sitsOn } from '../owl/on-hand.js';
 import { dressUp } from './dress-up.js';
 import { bendRoute, playFetch, takeToy } from './fetch.js';
-import { isStretching, wakeForBell } from './owl-moves.js';
 import { reachForThings } from './picking-up.js';
+import { isStretching, wakeForBell } from './owl-moves.js';
 
 // Returns what is going on, for the caption, or null.
 export function freePlay(dt, hs) {
@@ -49,13 +50,13 @@ export function freePlay(dt, hs) {
     if (game.buddy) noteCall(game.buddy);
   }
   if (game.buddy) {
-    owl.target.copy(perchOn(game.buddy));
+    sitOn(game.buddy);
   } else if (!petter || hadBuddy) {
     owl.target.set(0, 0, 0);
   }
   if (toy.mode === 'down') owl.target.copy(toy.stand);
   if (toy.mode === 'down' || owl.pos.length() > 0.7) bendRoute();
-  const landed = game.buddy && isAboard(game.buddy);
+  const landed = game.buddy && sitsOn(game.buddy);
   owl.petTo = petter ? 1 : 0;
   game.idle = petter || game.buddy || carried || game.wow || toy.mode !== 'home' || bellCall.t ? 0 : game.idle + dt;
   enjoyPetting(petter, middle, dt);
@@ -155,13 +156,10 @@ const waitsForToy = h =>
   !isCarrying(h) &&
   (h.flat || (h.seat.y > headPos.y - (h.cup ? 0.57 : 0.52) && (h.src?.hand ? h.cup : !isReading(h) && h.still > 0.25)));
 
-// it may sit a little off a hand held close to the player's face
-const isAboard = b => owl.pos.distanceTo(b.seat) < (owl.flying ? 0.1 : 0.25);
-
 // Going home: lower the hand, or squeeze anything. A seated lap can be as high as a held-out hand, so lowering is
 // measured from where the owl landed.
 export function watchBuddy(b, dt) {
-  if (isAboard(b)) {
+  if (sitsOn(b)) {
     if (!game.sat) game.satHeight = b.pos.y;
     game.sat += dt;
     bellCall.t = 0;

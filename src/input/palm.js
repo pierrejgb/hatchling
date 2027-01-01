@@ -6,31 +6,38 @@ import { root } from '../scene.js';
 import { owl } from '../owl/state.js';
 import { gaze, headPos, yawOf } from './hands.js';
 import { jointSeen } from './believable.js';
+import { findPalmTop, keepPalmTop } from './footing.js';
+
+const PALM_JOINTS = [
+  'wrist',
+  'index-finger-phalanx-proximal',
+  'pinky-finger-phalanx-proximal',
+  'middle-finger-phalanx-proximal',
+  'middle-finger-tip',
+  'ring-finger-tip',
+];
 
 // An open hand with the palm up is what calls the owl, so a bare hand that reaches, points or pinches never does. cup:
 // true while the hand is held out like that.
 export function readPalm(H, joints, apart, dt) {
-  const at = [
-    'wrist',
-    'index-finger-phalanx-proximal',
-    'pinky-finger-phalanx-proximal',
-    'middle-finger-phalanx-proximal',
-    'middle-finger-tip',
-    'ring-finger-tip',
-  ].map(n => (H.src.hand && jointSeen(joints[n]) ? joints[n].getWorldPosition(vec()) : null));
+  const at = PALM_JOINTS.map(n => (H.src.hand && jointSeen(joints[n]) ? joints[n].getWorldPosition(vec()) : null));
   H.seat.copy(H.pos);
+  const was = H.palmed;
   H.palmed = at.every(Boolean);
+  if (H.palmed && !was) H.reseen = true;
   H.unseen = H.palmed || !H.src.hand ? 0 : H.unseen + dt;
   if (!H.palmed) {
     if (H.unseen > 0.5) H.cup = H.lax = false;
     H.open = 0;
+    if (H.src.hand) keepPalmTop(H);
     return;
   }
   const [wrist, index, pinky, middle, tip, ring] = at;
   const out = index.clone().sub(wrist).cross(pinky.clone().sub(wrist)).normalize();
 
   // up: 1 with the palm up, -1 with it down
-  const up = H.src.handedness === 'left' ? -out.y : out.y;
+  const skin = H.src.handedness === 'left' ? out.clone().negate() : out;
+  const up = skin.y;
   const long = wrist.distanceTo(middle);
   const open = Math.min(wrist.distanceTo(tip), wrist.distanceTo(ring)) > 1.45 * long && apart > 0.025;
   H.open = up > 0.5 && (open || H.cup) ? H.open + dt : 0;
@@ -40,13 +47,14 @@ export function readPalm(H, joints, apart, dt) {
     H.lax = false;
   }
   if (H.turned > 0.3) H.cup = false;
-  const palm = root.worldToLocal(wrist.add(index).add(pinky).add(middle).divideScalar(4));
+  const along = middle.clone().sub(wrist).projectOnPlane(skin).normalize();
+  const center = wrist.add(index).add(pinky).add(middle).divideScalar(4);
+  findPalmTop(H, { middle: center, skin, along, joints: PALM_JOINTS.slice(0, 4).map(n => joints[n]) }, dt);
+  const palm = root.worldToLocal(center);
 
   // the owl sits in the palm
   H.seat.lerp(palm, smooth(up, 0.2, 0.6));
 }
-
-export const perchOn = h => (h.flat ? h.pos : h.seat).clone().add(vec(0, 0.022, 0)); // where the owl's feet go
 
 // A game is over, and the owl stays on the hand that it landed on
 export function stayOn(h) {
