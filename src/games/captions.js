@@ -9,7 +9,7 @@ import { hasBareHands } from '../input/hands.js';
 import { sayDone } from '../menu/done-sign.js';
 import { caption } from '../caption.js';
 import { canPutAway } from './play.js';
-import { guide } from './guide.js';
+import { guide, guideToTwig } from './guide.js';
 import { moves } from './owl-moves.js';
 
 // pal is what freePlay() says is going on, now a hat that was just earned, carried the hat in somebody's hand, bored
@@ -180,7 +180,7 @@ function sayWhatNext({ bored, touch, ctrl, how, first }) {
       5,
       { id: 'choose', asleep, bored },
     );
-    if (!asleep) guide(SIGN_AT, 1.35);
+    if (!asleep) guideToTwig(SIGN_AT, 1.2);
   } else if (game.activity === 'dress') {
     caption(
       'Dress up',

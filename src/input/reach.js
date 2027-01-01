@@ -9,7 +9,8 @@ import { branchSizes } from '../world/branches.js';
 import { toy } from '../world/toy-mouse.js';
 import { offerIsOut, offers } from '../world/nest-offers.js';
 
-export const hatIsOut = x => x.worn || (x.got && branchSizes.dress > 0.5 && x.g.scale.x > 0.5); // can be picked up
+// Can it be picked up? What the owl wears only comes off during Dress up, so nobody takes it off by accident
+export const hatIsOut = x => branchSizes.dress > 0.5 && (x.worn || (x.got && x.g.scale.x > 0.5));
 
 // While the owl has the toy, a hand near its beak wants the toy. Petting still works on its head and back, or after a
 // while.

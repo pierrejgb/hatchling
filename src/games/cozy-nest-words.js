@@ -9,7 +9,7 @@ import { hands } from '../input/hands.js';
 import { helpSign, noneSign, plainSign } from '../menu/nest-signs.js';
 import { sayDone } from '../menu/done-sign.js';
 import { caption } from '../caption.js';
-import { guide } from './guide.js';
+import { guideToTwig } from './guide.js';
 import { cozy, helpIsOffered, nestSignsOut, owlHelps } from './cozy-nest.js';
 
 const lower = s => s[0].toLowerCase() + s.slice(1);
@@ -92,7 +92,7 @@ function sayChoose({ touch, ctrl }, first, dots) {
   } else if (cozy.helped) {
     say('Let the owl help', 'Choose a material. ' + first + ' will put it in place.');
   } else if (cozy.misses > 1 && helpIsOffered() && !nest.assisted) {
-    guide(SIGN_AT.clone().setX(-SIGN_AT.x), 1.35);
+    guideToTwig(SIGN_AT.clone().setX(-SIGN_AT.x), 1.2);
     say(layer.title, 'Take your time. Or choose "' + helpSign.title + '", and ' + first + ' will put it in place.');
   } else if (cozy.demo !== null) {
     say('Cozy Nest', 'Make a nest with ' + first + '.');

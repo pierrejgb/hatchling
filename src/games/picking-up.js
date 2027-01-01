@@ -71,7 +71,7 @@ const grasshopperThing = b =>
     },
   });
 
-// what the owl wears is only taken off by hand
+// what the owl wears is only taken off by hand, and only during Dress up (see hatIsOut)
 const hatThing = x => {
   const t = makeThing(x, x.g.children, HAT_SCALE, {
     out: () => game.stage === 'finale' && hatIsOut(x),

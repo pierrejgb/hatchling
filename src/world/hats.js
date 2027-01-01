@@ -2,7 +2,7 @@
 
 import * as THREE from 'three';
 import { game } from '../state.js';
-import { vec } from '../helpers.js';
+import { clamp, vec } from '../helpers.js';
 import { root } from '../scene.js';
 import { bead, fuse, limb, mat, mesh, painted, shapeFrom, softBall, tinyBead } from '../shapes.js';
 import { FULL_TURN } from './egg.js';
@@ -108,7 +108,7 @@ addHat(
 addHat(
   'top hat',
   'head',
-  [0, 0.0575, -0.001],
+  [0, 0.0585, -0.001],
   [-0.1, 0, -0.12],
   [-0.262, 0.062, 0.085],
   g => {
@@ -171,7 +171,8 @@ function knit(g, shape, colors, stripes, along, around) {
   const list = { position: [], normal: [], color: [] };
   const index = [];
   const e = 0.002;
-  const out = (u, v) => {
+  const out = (u, at) => {
+    const v = clamp(at, 2 * e, 1 - 2 * e); // it may come to a point at its ends, and a point faces nowhere
     const a = shape(u + e, v).sub(shape(u - e, v));
     return a.cross(shape(u, v + e).sub(shape(u, v - e))).normalize();
   };
@@ -208,9 +209,10 @@ function scarfRoll(u, v) {
   return vec(Math.sin(a) * (0.0425 + wide), high, Math.cos(a) * (0.0395 + wide));
 }
 
+// closed at the top and the bottom
 function scarfKnot(u, v) {
   const a = u * FULL_TURN;
-  const b = Math.PI * (0.98 - 0.96 * v);
+  const b = Math.PI * (1 - v);
   const r = Math.sin(b) ** 0.85 * (1 + 0.07 * Math.cos(a * 4 + v * 2.2));
   return vec(0.0155 + Math.sin(a) * r * 0.0078, -0.0005 + Math.cos(b) * 0.0098, 0.0447 + Math.cos(a) * r * 0.0064);
 }
@@ -223,7 +225,7 @@ function scarfEnd(g, { x, lean, long, wave, colors, front }) {
     return vec(
       x - Math.sin(lean) * d + Math.cos(lean) * side,
       -d - Math.sin(lean) * side,
-      0.0482 + front - d * d * 0.9 + 0.0011 * Math.sin(w * 2.6 + wave + u * 2.5) - 0.0012 * w * w,
+      0.0482 + front - d * d * 0.1 + 0.0011 * Math.sin(w * 2.6 + wave + u * 2.5) - 0.0012 * w * w,
     );
   };
   const flat = (u, v) => {
@@ -232,9 +234,14 @@ function scarfEnd(g, { x, lean, long, wave, colors, front }) {
     return at(u, Math.sign(w) * Math.abs(w) ** 0.7).add(vec(0, 0, Math.cos(b) * 0.0011));
   };
   knit(g, flat, colors, 5, 3, 12);
+
+  // its lower edge, between front and back
+  const rim = Array.from({ length: 12 }, (_, i) => flat(1, i / 12).toArray());
+  const index = rim.flatMap((_, i) => [12, (i + 1) % 12, i]);
+  mesh(shapeFrom({ position: [...rim, at(1, 0).toArray()].flat() }, index), colors[0], g);
   for (let i = 0; i < 5; i++) {
-    const from = at(1, (i - 2) / 2.3).toArray();
-    limb(g, from, at(1.13 + 0.02 * (i % 2), (i - 2) / 2.1).toArray(), 0.0011, 0.0008, colors[0], 5);
+    const from = at(0.94, (i - 2) / 2.3).toArray(); // inside the cloth
+    limb(g, from, at(1.13 + 0.02 * (i % 2), (i - 2) / 2.1).toArray(), 0.0005, 0.001, colors[0], 5);
   }
 }
 
@@ -247,7 +254,7 @@ addHat(
   g => {
     knit(g, scarfRoll, [coral, cloth], 18, 4, 16);
     knit(g, scarfKnot, [coral], 1, 22, 10);
-    scarfEnd(g, { x: 0.0118, lean: 0.23, long: 0.036, wave: 0, colors: [cloth, coral], front: 0.0005 });
+    scarfEnd(g, { x: 0.0118, lean: 0.23, long: 0.036, wave: 0, colors: [cloth, coral], front: 0.001 });
     scarfEnd(g, { x: 0.0188, lean: -0.13, long: 0.043, wave: 1.7, colors: [coral, cloth], front: 0.0022 });
   },
   { cheer: 'So cozy!', hold: [0.016, -0.0035, 0.045], grip: [0, 0, 0] }, // by its knot

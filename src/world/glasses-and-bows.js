@@ -268,7 +268,7 @@ addHat(
 addHat(
   'sun hat',
   'head',
-  [0, 0.0535, -0.002],
+  [0, 0.055, -0.002],
   [-0.06, 0, 0.06],
   [0.395, 0.02, 0.055],
   g => {
@@ -281,7 +281,14 @@ addHat(
         [1, 1.05, flat],
         [Math.PI / 2, 0, 0],
       );
-    for (let i = 0; i < 5; i++) ring(0.0245 + i * 0.0052, 0.0012 - i * i * 0.00028, i, 0.45);
+    const wide = i => 0.0245 + i * 0.0052;
+    const high = i => 0.0012 - i * i * 0.00028;
+    for (let i = 0; i < 5; i++) ring(wide(i), high(i), i, 0.45);
+
+    // under the rings of the brim, so nothing shows between them: out along the lower side, and back along the upper one
+    const under = [0, 1, 2, 3, 4].map(i => new THREE.Vector2(wide(i), high(i)));
+    const back = under.map(q => new THREE.Vector2(q.x, q.y + 0.0004)).reverse();
+    mesh(new THREE.LatheGeometry([...under, ...back], 34), strawDark, g, [0, 0, 0], [1, 1, 1.05]);
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * 1.45;
       ring(Math.max(0.002, Math.cos(a) ** 0.75 * 0.0222), 0.0075 + Math.sin(a) * 0.0215, i, 1);

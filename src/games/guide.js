@@ -8,15 +8,19 @@ import { burst, GOLD, ring } from '../world/sparks.js';
 import { menu } from '../menu/state.js';
 import { headPos, headWorld } from '../input/hands.js';
 
-// a ring around the place to reach for. The menu shows its own way. r: how large
-export function guide(p, r = 1) {
+// A ring around the place to reach for. The menu shows its own way. r: how large, near: how far it comes toward the
+// player's eyes
+export function guide(p, r = 1, near = 0) {
   if (menu.open) return;
   const pulse = gentle() ? 1 : 1 + Math.sin(game.clock * 4) * 0.12;
   ring.visible = true;
-  ring.position.copy(p);
+  ring.position.copy(p).addScaledVector(headPos.clone().sub(p).normalize(), near);
   ring.scale.setScalar(r * pulse);
   ring.lookAt(headWorld);
 }
+
+// around what hangs from a twig. It comes forward, or the stump and the twig hide a part of it
+export const guideToTwig = (p, r) => guide(p, r, 0.06);
 
 // a comet of sparkles that leads from where the player looks (c.from) to a place in the room
 export function leadWithSparkles(c, spot, dt) {

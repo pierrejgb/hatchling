@@ -20,7 +20,7 @@ import { caption } from '../caption.js';
 import { enjoyPetting, inNest, noticePlayer } from '../owl/attention.js';
 import { holdHand } from '../page/jobs.js';
 import { setStage } from './play.js';
-import { guide } from './guide.js';
+import { guide, guideToTwig } from './guide.js';
 import { watchBuddy, watchForPetting } from './free-play.js';
 
 export const landing = {
@@ -78,7 +78,7 @@ function ringForTheFirstTime({ hs, touch }, rings) {
     { id: 'bell' },
   );
   owl.target.set(0, 0, 0);
-  if (bell.out > 0.5) guide(BELL_AT, 1);
+  if (bell.out > 0.5) guideToTwig(BELL_AT, 0.9);
   for (const h of hs) {
     if (h.dir.angleTo(BELL_AT.clone().sub(h.origin)) < 0.3) showPointer(h, 0.4);
   }
