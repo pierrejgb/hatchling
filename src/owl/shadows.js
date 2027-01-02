@@ -3,8 +3,8 @@
 import * as THREE from 'three';
 import { clamp, smooth, vec } from '../helpers.js';
 import { root } from '../scene.js';
-import { darkenBumps, hollowSheet, softShade } from '../world/shades.js';
-import { stump } from '../world/nest.js';
+import { darkenBumps, NEST_WIDE, softShade } from '../world/shades.js';
+import { NEST_BOTTOM, stump } from '../world/nest.js';
 import { egg } from '../world/egg.js';
 import { owlModel } from './model.js';
 import { owl } from './state.js';
@@ -12,7 +12,8 @@ import { nest } from '../world/nest-catalog.js';
 import { isController } from '../input/hands.js';
 import { aboard } from './on-hand.js';
 
-const inNest = softShade(stump, 0, hollowSheet());
+const inNest = softShade(stump, 0);
+inNest.position.y = NEST_BOTTOM + 0.0007;
 const onHand = softShade(root, 0);
 export const shades = { inNest, onHand };
 
@@ -31,7 +32,7 @@ function shadeNest() {
   const wide = forEgg > forOwl ? 0.85 : clamp(owl.size / 1.35, 0.55, 1.08);
   inNest.material.opacity = dark;
   inNest.visible = dark > 0.01 && !nest.bedding;
-  inNest.scale.set(wide, 1, wide);
+  inNest.scale.set(NEST_WIDE * wide, 1, NEST_WIDE * wide);
   darkenBumps(nest.bedding ? dark : 0, wide);
 }
 

@@ -7,6 +7,7 @@ import { renderer, root } from '../scene.js';
 import { mesh } from '../shapes.js';
 import { oddities } from '../input/believable.js';
 import { lastCall } from '../input/palm.js';
+import { heightInWords } from './try-height.js';
 
 // Smoothness in the headset. Browsers that offer the controls are asked for 90 pictures a second at full sharpness, and
 // the game steps down if the headset can't keep up. Others, such as both versions of Wolvic, offer no such controls, so
@@ -86,7 +87,7 @@ export function watchPace(gone, busy) {
   if (!game.easyHeadset && pace.bad > 2 && pace.at < PACES.length - 1) setPace(pace.at + 1);
 }
 
-export const readout = /[?&]fps\b/.test(location.search) ? document.createElement('canvas') : null;
+export const readout = /[?&](fps|height)\b/.test(location.search) ? document.createElement('canvas') : null;
 let drawReadout;
 let readoutSign;
 
@@ -136,7 +137,8 @@ if (readout) {
       990,
     );
     x.fillStyle = '#9aa3c7';
-    x.fillText(lastCall.text ? 'Owl called by ' + lastCall.text : 'Nobody has called the owl yet', 512, 146, 990);
+    const called = lastCall.text ? 'Owl called by ' + lastCall.text : 'Nobody has called the owl yet';
+    x.fillText(heightInWords() ?? called, 512, 146, 990);
     t.needsUpdate = true;
   };
 }

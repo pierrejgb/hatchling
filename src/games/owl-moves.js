@@ -16,6 +16,7 @@ import { bellCall, menu } from '../menu/state.js';
 import { gaze, hands, headPos } from '../input/hands.js';
 import { sfx } from '../sound.js';
 import { inNest } from '../owl/attention.js';
+import { landing } from './first-landing.js';
 import { hunt } from './night-hunt.js';
 import { isQuiet, visitor } from './visitor.js';
 
@@ -23,7 +24,7 @@ export const moves = {
   now: null, // the name of what it is doing, of MOVES
   t: 0, // seconds since that began
   side: 1, // which wing: 1 its left, -1 its right
-  where: null, // nest, menu, hand or bell: see whereItIs
+  where: null, // nest, menu, hand, bell or first: see whereItIs
   quiet: 0, // seconds that nothing has happened there
   first: 15, // how long it has to be quiet before the first one
   gap: 0, // seconds until the next one
@@ -67,7 +68,7 @@ const MOVES = {
   preen: { time: 3.6, often: 3, act: preen },
   sneeze: { time: 2, often: 1, may: () => since.sneeze > 300, act: sneeze },
   fix: { time: 3, often: 2, may: () => since.fix > 180 && !!(nest.rim || nest.trim), act: straighten },
-  greet: { time: 3.6, often: 0, act: greet },
+  greet: { time: 4.2, often: 0, act: greet },
   yawn: { time: 2.3, often: 0, act: yawn },
   stretch: { time: 1.4, often: 0, act: stretch },
 };
@@ -124,14 +125,14 @@ function straighten(t, dt) {
   if (once(2.5, dt)) owl.face = moves.face;
 }
 
-// Face to face: a slow blink, a soft warble and a tilt of the head
+// Face to face: two slow blinks, as between friends, with a soft warble and a tilt of the head
 function greet(t, dt) {
   const cue = owl.cue;
   cue.look = cue.face = headPos;
-  cue.doze = t > 0.35 && t < 1;
-  cue.tilt = moves.side * 0.27 * hump(t, 1.1, 2.9, 0.45);
-  cue.fluff = 0.35 * hump(t, 0.9, 2.6, 0.5);
-  if (once(1.2, dt)) sfx.fond();
+  cue.doze = (t > 0.3 && t < 1.15) || (t > 2.5 && t < 3.2);
+  cue.tilt = moves.side * 0.34 * hump(t, 1.2, 3.4, 0.45);
+  cue.fluff = 0.5 * hump(t, 1, 3.1, 0.5);
+  if (once(1.35, dt)) sfx.fond(1.7);
 }
 
 function yawn(t, dt) {
@@ -162,12 +163,16 @@ function stretch(t) {
   cue.doze = t < 0.6;
 }
 
-// Where the owl is while nothing is going on, or null. bell: it was asleep, and has been called
+// Where the owl is while nothing is going on, or null. bell: it was asleep, and has been called. first: on a hand for the
+// first time, and its name has been said
 function whereItIs() {
+  if (game.stage === 'perch') return landing.phase === 'meet' && landing.t > 4 && game.sat && !owl.petTo ? 'first' : null;
   if (game.stage !== 'finale' || game.paused || game.arriving || game.trial || hunt.phase || owl.flying) return null;
   if (toy.mode !== 'home' || hats.some(x => x.by) || owl.petTo) return null;
   if (menu.open) {
-    return menu.u === 1 && menu.page === 'main' && !looksForGame() && !game.buddy && inNest() ? 'menu' : null;
+    if (menu.u < 1 || menu.page !== 'main' || looksForGame()) return null;
+    if (game.buddy) return game.sat ? 'hand' : null;
+    return inNest() ? 'menu' : null;
   }
   if (game.buddy) return game.sat ? 'hand' : null;
   if (bellCall.t) return inNest() ? 'bell' : null;
@@ -255,12 +260,12 @@ function act(dt) {
 
 function chooseMove() {
   const { where, quiet } = moves;
-  if (where === 'hand') {
+  if (where === 'hand' || where === 'first') {
     if (moves.close > 0.3 && !moves.greeted && since.greet > 20) {
       moves.greeted = true;
       beginMove('greet');
     }
-    if (moves.now || moves.close || moves.shaken || game.sat < 6) return;
+    if (moves.now || moves.close || moves.shaken || game.sat < 6 || where === 'first') return;
     moves.shaken = true;
     beginMove('shake');
   } else if (where !== 'bell' && quiet > SLEEP_SECONDS && !visitorIsHere()) {

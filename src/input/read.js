@@ -25,6 +25,7 @@ import { flyPilot } from './pilot.js';
 import { finger, mouseAt, raycaster } from './mouse.js';
 import { angleOffView, readPalm } from './palm.js';
 import { findFistTop } from './footing.js';
+import { tryHeight } from '../headset/try-height.js';
 import { followReset } from '../headset/recenter.js';
 
 export function readInput(dt) {
@@ -126,7 +127,10 @@ function readHand(H, { c, g, h }, dt) {
     H.tip.copy(H.points ? H.origin : H.pos);
   }
   readPalm(H, h.joints, apart, dt);
-  if (!H.src.hand) findFistTop(H, g);
+  if (!H.src.hand) {
+    findFistTop(H, g);
+    tryHeight(H.src.gamepad, dt);
+  }
 }
 
 // where it points, from where

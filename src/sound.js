@@ -94,14 +94,14 @@ export const sfx = {
   },
 
   // a warm little warble, when it is close to somebody it trusts
-  fond: () => {
+  fond: (loud = 1) => {
     const k = 1.7 - owl.grow * 0.8;
     const out = soundFrom(headAt());
     [
       [330, 390, 0, 0.17],
       [400, 450, 0.16, 0.17],
       [460, 370, 0.33, 0.5],
-    ].forEach(([a, b, at, long]) => tone(a * k, b * k, long, 0.09, 'sine', at, out));
+    ].forEach(([a, b, at, long]) => tone(a * k, b * k, long, 0.09 * loud, 'sine', at, out));
   },
   yawn: () => tone(520, 270, 0.9, 0.045, 'sine', 0, soundFrom(headAt())),
   sneeze: () => {

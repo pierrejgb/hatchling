@@ -34,6 +34,8 @@ export const owl = {
   vel: vec(),
   target: vec(),
   look: vec(0, 0.2, 1),
+  deep: 0, // how far the bottom of the nest is below pos, see sitDown
+  down: 0, // 1 when it sits in its nest, 0 when it stands
   size: 0,
   sizeTo: 0,
   grow: 0, // 0 a chick, 1 grown: its wings, tail and ear tufts
@@ -69,7 +71,9 @@ export const owl = {
   pose: { fluff: 0, wiggle: 0, wings: 0, mouth: 0, roll: 0, step: 0 },
 };
 
-export const headAt = () => owl.pos.clone().add(vec(0, 0.115 * owl.size, 0));
+export const SIT = 0.009; // how far its body goes down then, for an owl of size 1
+
+export const headAt = () => owl.pos.clone().add(vec(0, (0.115 - SIT * owl.down) * owl.size - owl.deep, 0));
 
 export const mouthAt = (part = beak) =>
   part

@@ -20,6 +20,7 @@ import { caption } from '../caption.js';
 import { enjoyPetting, inNest, noticePlayer } from '../owl/attention.js';
 import { sitOn, sitsOn } from '../owl/on-hand.js';
 import { setStage } from './play.js';
+import { moves } from './owl-moves.js';
 import { guide, guideToTwig } from './guide.js';
 import { watchBuddy, watchForPetting } from './free-play.js';
 import { holdHand } from '../page/jobs.js';
@@ -158,7 +159,8 @@ function meet(frame) {
   owl.cue.doze = t > 0.15 && t < 1.35;
   owl.cue.tilt = 0.2 * smooth(t, 1.4, 1.8) * (1 - smooth(t, 3.2, 3.6));
   const petter = petIt(hs, middle, dt);
-  landing.calm = petter ? Math.min(landing.calm, MEET_SECONDS - 4) : landing.calm + dt;
+  const busy = petter || moves.now === 'greet';
+  landing.calm = busy ? Math.min(landing.calm, MEET_SECONDS - 4) : landing.calm + dt;
   sayMeeting(frame, petter);
   if (landing.atNest) owl.target.set(0, 0, 0);
   else stayOnHand(middle, dt, petter);

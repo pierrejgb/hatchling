@@ -5,7 +5,8 @@ import { game, page } from './state.js';
 import { vec } from './helpers.js';
 import { camera, renderer, root, scene, skyLight, sunLight } from './scene.js';
 import { egg } from './world/egg.js';
-import { beakGrip, dressOwl, feet, lids, owlModel, smiles, tufts, wings } from './owl/model.js';
+import { stump } from './world/nest.js';
+import { beakGrip, body, dressOwl, feet, lids, owlModel, smiles, tufts, wings } from './owl/model.js';
 import { decode, encode, FAVORITES, newOwl, owlsMet, thisOwl } from './owl/links.js';
 import { headAt, mouthAt, owl } from './owl/state.js';
 import { hoppers } from './world/grasshoppers.js';
@@ -82,6 +83,8 @@ export function openToTests(stepGame) {
     aboard,
     sitsOn,
     shades,
+    stump,
+    body,
     headAt,
     constellation,
     moves,

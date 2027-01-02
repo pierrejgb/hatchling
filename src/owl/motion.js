@@ -15,6 +15,7 @@ import { menu } from '../menu/state.js';
 import { headPos } from '../input/hands.js';
 import { inNest, wayToPlayer } from './attention.js';
 import { aboard, balance, rideAlong } from './on-hand.js';
+import { sitDown } from './sitting.js';
 import { hunt } from '../games/night-hunt.js';
 
 export const DANCE_SECONDS = 2.4; // seconds the owl twirls when it gets its favorite hat
@@ -28,10 +29,12 @@ export function animateOwl(dt) {
   if (!rideAlong(dt)) flyOwl(dt);
   keepClear(dt);
   owl.cue.wings = Math.max(owl.cue.wings, 0.5 * balance());
+  sitDown(dt);
   for (const id in owl.pose) owl.pose[id] += (owl.cue[id] - owl.pose[id]) * (1 - Math.exp(-14 * dt));
   const speed = owl.vel.length();
   owl.flying = owl.flying ? speed > 0.06 : speed > 0.16;
   owlModel.position.copy(owl.pos);
+  owlModel.position.y -= owl.deep;
   owlModel.position.x -= Math.sin(owl.yaw) * owl.pose.step;
   owlModel.position.z -= Math.cos(owl.yaw) * owl.pose.step;
   owlModel.scale.setScalar(Math.max(0.001, owl.size));

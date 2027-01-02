@@ -2,10 +2,11 @@
 // upper edge of a hand that is held in another way.
 
 import * as THREE from 'three';
-import { FIST, PALM } from '../settings.js';
+import { FIST, ON_FIST, PALM } from '../settings.js';
 import { clamp, smooth, vec } from '../helpers.js';
 import { root } from '../scene.js';
 import { owl } from '../owl/state.js';
+import { tried } from '../headset/try-height.js';
 
 // The highest point of something with three sizes, seen from its middle. ways: its three axes, halves: how far it
 // reaches along each. When it is tilted this point moves along smoothly, it never jumps from one end to the other.
@@ -22,7 +23,10 @@ const turn = new THREE.Quaternion();
 export function findFistTop(H, grip) {
   grip.getWorldQuaternion(turn);
   const ways = [vec(1, 0, 0), vec(0, 1, 0), vec(0, 0, 1)].map(way => inRoot(way.applyQuaternion(turn)));
-  H.top.copy(H.pos).add(highest(ways, [FIST.thick, FIST.thick, FIST.long]));
+  H.top
+    .copy(H.pos)
+    .add(highest(ways, [FIST.side, FIST.front, FIST.long]))
+    .addScaledVector(ways[2], -FIST.thumb);
 }
 
 // middle: of the palm, skin: which way the palm faces, along: from the wrist to the fingers, all in the room.
@@ -58,7 +62,7 @@ export const keepPalmTop = H => {
 // and on a fist its weight is above the hand, with its toes over the edge
 export function perchOn(h) {
   if (h.flat) return h.pos.clone().add(vec(0, 0.022, 0));
-  const back = 0.0125 * owl.size;
-  const up = h.src?.hand ? 0.001 : -0.004;
+  const back = 0.0125 * owl.size - tried.out;
+  const up = tried.up + (h.src?.hand ? 0.001 : ON_FIST);
   return h.top.clone().add(vec(-Math.sin(owl.yaw) * back, up, -Math.cos(owl.yaw) * back));
 }

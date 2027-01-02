@@ -3,10 +3,11 @@
 import * as THREE from 'three';
 import { pick, rand } from '../helpers.js';
 import { root } from '../scene.js';
-import { ball, fuse, mat, mesh } from '../shapes.js';
+import { fuse, mat, mesh } from '../shapes.js';
 import { grain, ridged, roll, tile } from './textures.js';
 import { softShade } from './shades.js';
 
+export const NEST_BOTTOM = -0.0125; // how high it is, compared with the place where the owl stops
 export const stump = new THREE.Group();
 root.add(stump);
 
@@ -77,7 +78,17 @@ mesh(
     twigs.setColorAt(i, c.set(pick([0x8a6242, 0xa67c52, 0x73503a, 0xc29a68])));
   }
   stump.add(twigs);
-  mesh(ball, mat(0x73503a), stumpTop, [0, -0.035, 0], [0.075, 0.0235, 0.075]);
+
+  // the bottom, from the outside in, so that it faces up. It is flat where the owl stands, and ends between the twigs
+  const edge = [
+    [0.075, -0.036],
+    [0.072, -0.022],
+    [0.068, -0.015],
+    [0.062, NEST_BOTTOM],
+    [0, NEST_BOTTOM],
+  ];
+  const shape = edge.map(([r, y]) => new THREE.Vector2(r, y));
+  mesh(new THREE.LatheGeometry(shape, 36), mat(0x73503a), stumpTop);
   fuse(stumpTop);
 }
 

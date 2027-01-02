@@ -21,32 +21,14 @@ const SOFT = (() => {
 const flat = new THREE.CircleGeometry(1, 28).rotateX(-Math.PI / 2);
 
 // lying down, 1 meter from the middle to the edge. dark: from 0 to 1
-export const softShade = (parent, dark, shape = flat) =>
-  mesh(shape, new THREE.MeshBasicMaterial({ map: SOFT, transparent: true, opacity: dark, depthWrite: false }), parent);
+export const softShade = (parent, dark) =>
+  mesh(flat, new THREE.MeshBasicMaterial({ map: SOFT, transparent: true, opacity: dark, depthWrite: false }), parent);
 
-// In the plain nest the shadow is a round sheet that follows the hollow: its height at these distances from the middle
-const RINGS = [0, 0.015, 0.035, 0.056, 0.077, 0.096];
-const HEIGHTS = [-0.0105, -0.011, -0.0132, -0.0178, -0.011, 0.002];
-const AROUND = 28;
-const WIDE = RINGS.at(-1);
-
-export function hollowSheet() {
-  const g = new THREE.RingGeometry(0, 1, AROUND, RINGS.length - 1);
-  const at = g.attributes.position;
-  for (let i = 0; i < at.count; i++) {
-    const ring = Math.floor(i / (AROUND + 1));
-    const a = ((i % (AROUND + 1)) / AROUND) * Math.PI * 2;
-    const x = Math.cos(a) * RINGS[ring];
-    const z = -Math.sin(a) * RINGS[ring];
-    at.setXYZ(i, x, HEIGHTS[ring], z);
-    g.attributes.uv.setXY(i, 0.5 + x / WIDE / 2, 0.5 - z / WIDE / 2);
-  }
-  return g;
-}
+export const NEST_WIDE = 0.096; // how far the shadow in the nest reaches
 
 // What the owl has put in the nest is full of bumps. There the shadow is a dark copy that lies exactly on top of it.
 const overBumps = new THREE.ShaderMaterial({
-  uniforms: { dark: { value: 0 }, wide: { value: WIDE } },
+  uniforms: { dark: { value: 0 }, wide: { value: NEST_WIDE } },
   vertexShader: `varying vec2 away;
     void main() {
       away = position.xz;
@@ -78,6 +60,6 @@ export function shadeBumps(group) {
 // wide: compared with the whole nest
 export function darkenBumps(dark, wide) {
   overBumps.uniforms.dark.value = dark;
-  overBumps.uniforms.wide.value = WIDE * wide;
+  overBumps.uniforms.wide.value = NEST_WIDE * wide;
   for (const c of copies) c.visible = dark > 0.01;
 }
